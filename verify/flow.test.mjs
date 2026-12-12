@@ -461,9 +461,9 @@ test("a join that nothing leads to says so in the plural", () => {
   assert.equal(f.length, 1);
 });
 
-test("two rows naming one step count as one step led to", () => {
+test("two rows naming one step are reported as rows that name one step", () => {
   const f = failures(tree(edit(step("cook-an-order", "cook-the-dishes"), "| Dishes served | |", "| Dishes served | |\n| Dishes served | |")));
-  assert.equal(only(f, "cook-the-dishes.md", "leads to 1 step and says neither").length, 1, f.join("\n"));
+  assert.equal(only(f, "cook-the-dishes.md", '"## Leads to" holds 2 rows that name one step and says neither').length, 1, f.join("\n"));
   assert.equal(f.length, 1);
 });
 
