@@ -5,7 +5,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { nameCellsOf } from "../lib/checks.mjs";
-import { tree, edit, F, step, graphOf } from "./flow-fixture.mjs";
+import { tree, edit, F, step, steps, graphOf } from "./flow-fixture.mjs";
 
 const { graph, types } = graphOf(tree());
 const idOf = (type, name) => graph.entities.find((e) => e.type === type && e.name === name).id;
@@ -37,4 +37,14 @@ test("where a second flow realizes the phase and writes an object of that name, 
   }));
   const first = g.graph.entities.find((e) => e.name === "Seated party" && e.address.includes("seat-a-party"));
   assert.deepEqual(nameCellsOf(g.graph, g.types, first.id), []);
+});
+
+test("a step named as the data object the phase names, in the same flow, has no cell, and the data object keeps its own", () => {
+  const g = graphOf(tree((m) => {
+    for (const [path, text] of steps("seat-a-party", [{ h1: "Seated party", tagline: "A step that shares the data object's name.", kind: "Task", lane: "Host" }])) m.set(path, text);
+    return m;
+  }));
+  const named = (type) => g.graph.entities.find((e) => e.type === type && e.name === "Seated party").id;
+  assert.deepEqual(nameCellsOf(g.graph, g.types, named("step")), []);
+  assert.equal(nameCellsOf(g.graph, g.types, named("flow-data-object")).length, 1);
 });
