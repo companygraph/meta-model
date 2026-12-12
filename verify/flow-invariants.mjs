@@ -35,6 +35,8 @@ export function violationsOf(g, l) {
     const lane = g.nodes.find((x) => x.key === n.key).lane;
     const home = lane ? l.lanes.find((b) => b.key === lane) : l.pool;
     if (!within(n, home)) out.push(`${n.key} lies outside ${home.key}`);
+    // A node keeps a gap to its lane's border, or the pool's, on every side.
+    else if (n.x === home.x || n.y === home.y || n.x + n.w === home.x + home.w || n.y + n.h === home.y + home.h) out.push(`${n.key} touches the border of ${home.key}`);
   }
   for (const r of l.refs) if (!within(r, l.pool)) out.push(`${r.key} lies outside the pool`);
   // A data reference stands above its step and over it, so its line runs straight down into it.

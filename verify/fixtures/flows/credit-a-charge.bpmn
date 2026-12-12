@@ -76,10 +76,10 @@
   <bpmndi:BPMNDiagram id="Flow_01a26a19-537f-7405-ac69-458c39ecfad4_diagram">
     <bpmndi:BPMNPlane id="Flow_01a26a19-537f-7405-ac69-458c39ecfad4_plane" bpmnElement="Flow_01a26a19-537f-7405-ac69-458c39ecfad4_collaboration">
       <bpmndi:BPMNShape id="Flow_01a26a19-537f-7405-ac69-458c39ecfad4_di" bpmnElement="Flow_01a26a19-537f-7405-ac69-458c39ecfad4" isHorizontal="true">
-        <dc:Bounds x="20" y="20" width="793" height="363" />
+        <dc:Bounds x="20" y="20" width="793" height="343" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Lane_Billing-desk_di" bpmnElement="Lane_Billing-desk" isHorizontal="true">
-        <dc:Bounds x="50" y="20" width="763" height="363" />
+        <dc:Bounds x="50" y="20" width="763" height="343" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Step_01a26a19-53b8-7df1-a797-a14509a58ce5_di" bpmnElement="Step_01a26a19-53b8-7df1-a797-a14509a58ce5">
         <dc:Bounds x="119" y="166" width="36" height="36" />
@@ -130,7 +130,7 @@
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Party_Customer_di" bpmnElement="Party_Customer" isHorizontal="true">
-        <dc:Bounds x="20" y="473" width="793" height="60" />
+        <dc:Bounds x="20" y="453" width="793" height="60" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="Sequence_Step_01a26a19-53b8-7df1-a797-a14509a58ce5_Step_01a26a19-53f0-7eee-ac53-c550f4e38403_di" bpmnElement="Sequence_Step_01a26a19-53b8-7df1-a797-a14509a58ce5_Step_01a26a19-53f0-7eee-ac53-c550f4e38403">
         <di:waypoint x="155" y="184" />
@@ -160,16 +160,16 @@
         <di:waypoint x="686" y="184" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Message_01a26a19-53b8-7df1-a797-a14509a58ce5_from_di" bpmnElement="Message_01a26a19-53b8-7df1-a797-a14509a58ce5_from">
-        <di:waypoint x="137" y="473" />
+        <di:waypoint x="137" y="453" />
         <di:waypoint x="137" y="202" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Message_01a26a19-5463-733c-bd9f-0d64cd2db899_to_di" bpmnElement="Message_01a26a19-5463-733c-bd9f-0d64cd2db899_to">
         <di:waypoint x="704" y="202" />
-        <di:waypoint x="704" y="473" />
+        <di:waypoint x="704" y="453" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Message_01a26a19-549d-74d8-b557-3387e5fda5c2_to_di" bpmnElement="Message_01a26a19-549d-74d8-b557-3387e5fda5c2_to">
         <di:waypoint x="576" y="321" />
-        <di:waypoint x="576" y="473" />
+        <di:waypoint x="576" y="453" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Use_01a26a19-53f0-7eee-ac53-c550f4e38403_01a26a19-54d6-7832-9839-0079c3897052_di" bpmnElement="Use_01a26a19-53f0-7eee-ac53-c550f4e38403_01a26a19-54d6-7832-9839-0079c3897052">
         <di:waypoint x="296" y="132" />

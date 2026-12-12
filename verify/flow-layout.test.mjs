@@ -141,16 +141,22 @@ test("the invariants catch a name of a node that leaves its lane, or the pool wh
   assert.ok(violationsOf(evening, out).includes(`the label of ${first.of} lies outside ${evening.flow.key}`));
 });
 
-test("a data reference's name stands above it, and where a step has several, inside the reference's share of the step", () => {
+test("a data reference's name stands above it, and a step's names stand side by side, inside their shares where all fit", () => {
+  // A name keeps to its share of the step, but where one of its words is wider, its share widens
+  // and the row of names with it, and still no name reaches over its neighbor's.
   for (const [name, g] of flowsUnderTest()) {
     const l = flowLayoutOf(g);
-    for (const r of l.refs) {
-      const label = l.labels.find((x) => x.of === r.key), use = g.uses.find((u) => u.key === r.use);
-      assert.ok(label.y + label.h <= r.y, `${name}: ${r.key} is not under its name`);
-      const mine = g.uses.filter((u) => u.node === use.node), step = l.nodes.find((n) => n.key === use.node);
+    for (const step of l.nodes) {
+      const mine = g.uses.filter((u) => u.node === step.key);
+      const names = mine.map((u) => {
+        const r = l.refs.find((x) => x.use === u.key), label = l.labels.find((x) => x.of === r.key);
+        assert.ok(label.y + label.h <= r.y, `${name}: ${r.key} is not under its name`);
+        return label;
+      });
       if (mine.length < 2) continue;
-      const share = Math.floor(step.w / mine.length), from = step.x + mine.indexOf(use) * share;
-      assert.ok(label.x >= from && label.x + label.w <= from + share, `${name}: the name of ${r.key} leaves its share`);
+      const share = Math.floor(step.w / mine.length);
+      names.slice(1).forEach((b, i) => assert.ok(names[i].x + names[i].w <= b.x, `${name}: two names over ${step.key} reach over each other`));
+      if (names.every((x) => x.w <= share)) names.forEach((x, i) => assert.ok(x.x >= step.x + i * share && x.x + x.w <= step.x + (i + 1) * share, `${name}: a name over ${step.key} leaves its share`));
     }
   }
 });
@@ -161,6 +167,35 @@ test("the invariants catch a data reference that does not stand over its step", 
   const moved = (change) => { const c = structuredClone(l); change(c.refs[0]); return violationsOf(g, c); };
   assert.ok(moved((r) => { r.y = step.y + step.h + 40; }).includes(`${ref.key} does not stand over its step`));
   assert.ok(moved((r) => { r.x = step.x + step.w + 200; }).includes(`${ref.key} does not stand over its step`));
+});
+
+test("a data reference's name that is one long word stands on one line in a box that holds it, as wide as its column needs", () => {
+  // Two references share a task; the first one's name is one word wider than its share of the
+  // task, so the column widens and the name keeps whole, clear of its neighbor's.
+  const word = "Specificationsdocument";
+  const g = {
+    ...drawn({ lanes: ["Desk"], nodes: [["s", "start-event", "Desk"], ["w", "task", "Desk", "Write it"], ["e", "end-event", "Desk"]], flows: [["s", "w"], ["w", "e"]] }),
+    data: [{ key: "Data_a", id: "a", name: word }, { key: "Data_b", id: "b", name: "Reviewed change" }],
+    uses: [{ key: "Use_w_a", node: "w", data: "Data_a", access: "reads" }, { key: "Use_w_b", node: "w", data: "Data_b", access: "writes" }],
+  };
+  const l = flowLayoutOf(g);
+  assert.deepEqual(violationsOf(g, l), []);
+  const name = l.labels.find((x) => x.of === "Reference_w_a");
+  assert.equal(name.h, 15);
+  assert.ok(name.w > word.length * 7);
+});
+
+test("the invariants catch a node that touches its lane's border, or the pool's where there are no lanes", () => {
+  const g = flowGraphOf(graph, idOf("flow", "Build a change")), l = flowLayoutOf(g);
+  const node = l.nodes.find((n) => g.nodes.find((x) => x.key === n.key).kind === "step");
+  const lane = l.lanes.find((b) => b.key === g.nodes.find((x) => x.key === node.key).lane);
+  const moved = structuredClone(l);
+  moved.nodes.find((n) => n.key === node.key).y = lane.y + lane.h - node.h;
+  assert.ok(violationsOf(g, moved).includes(`${node.key} touches the border of ${lane.key}`));
+  const [, evening] = flowsUnderTest().find(([name]) => name === "Run an evening"), le = flowLayoutOf(evening);
+  const out = structuredClone(le);
+  out.nodes[0].x = le.pool.x;
+  assert.ok(violationsOf(evening, out).includes(`${le.nodes[0].key} touches the border of ${evening.flow.key}`));
 });
 
 // Seat a party's question, Booking found?, given other answers: two new steps in Host, a party
