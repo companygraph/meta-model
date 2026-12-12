@@ -267,3 +267,42 @@ test("a message end that names nobody it sends to fails, and a task may send or 
   assert.equal(only(f, "dishes-served.md", "carries none of").length, 1, f.join("\n"));
   assert.deepEqual(failures(tree(edit(step("cook-an-order", "cook-the-dishes"), "lane: Cook", "lane: Cook\nmessage-to: Guest"))), []);
 });
+
+const TELL = step("seat-a-party", "tell-the-kitchen"), ROW = "| step | Order announced | Cook an order |";
+
+test("a message to a step of the sender's own flow fails, and so does one to its own flow", () => {
+  const a = failures(tree(edit(TELL, ROW, "| step | Party seated | Seat a party |")));
+  assert.equal(only(a, "tell-the-kitchen.md", "its own flow").length, 1, a.join("\n"));
+  const b = failures(tree(edit(TELL, ROW, "| flow | Seat a party | |")));
+  assert.equal(only(b, "tell-the-kitchen.md", "its own flow").length, 1, b.join("\n"));
+});
+
+test("a message that lands on a task fails, naming what it may land on", () => {
+  const f = failures(tree(edit(TELL, ROW, "| step | Cook the dishes | Cook an order |")));
+  assert.equal(only(f, "tell-the-kitchen.md", "Cook the dishes", "message-start-event").length, 1, f.join("\n"));
+});
+
+test("a message to a flow with no steps passes", () => {
+  const f = failures(tree(edit(TELL, ROW, `${ROW}\n| flow | Supplier | |`)));
+  assert.deepEqual(f, []);
+});
+
+test("a receiving step that nobody sends to and that names no sender fails, and naming one in words passes", () => {
+  const f = failures(tree(edit(TELL, ROW, "| flow | Supplier | |")));
+  assert.equal(only(f, "order-announced.md", "nobody sends").length, 1, f.join("\n"));
+  const g = failures(tree((m) => {
+    edit(TELL, ROW, "| flow | Supplier | |")(m);
+    edit(step("cook-an-order", "order-announced"), "kind: Message start", "kind: Message start\nmessage-from: Table tablet")(m);
+    return m;
+  }));
+  assert.deepEqual(g, []);
+});
+
+test("a step named like a receiving step of another flow does not count as that one", () => {
+  const f = failures(tree((m) => {
+    m.set(step("run-an-evening", "order-announced"), m.get(step("cook-an-order", "order-announced")).replace("| Cook the dishes |", "| Seating |"));
+    return m;
+  }));
+  assert.equal(only(f, "run-an-evening/steps/order-announced.md", "nobody sends").length, 1, f.join("\n"));
+  assert.equal(only(f, "cook-an-order/steps/order-announced.md").length, 0);
+});
