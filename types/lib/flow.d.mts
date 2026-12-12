@@ -63,9 +63,9 @@ export type FlowNode = {
     key: string;
     kind: "step" | "gateway";
     /**
-     * a step's kind's element, or "exclusive-gateway" or "parallel-gateway"
+     * a step's kind's element, or a gateway's
      */
-    element: string;
+    element: "task" | "user-task" | "service-task" | "sub-process" | "call-activity" | "start-event" | "message-start-event" | "timer-start-event" | "intermediate-event" | "message-catch-event" | "message-throw-event" | "timer-catch-event" | "end-event" | "message-end-event" | "terminate-end-event" | "exclusive-gateway" | "parallel-gateway";
     /**
      * a step's name, a split's question, null for a merge and for parallel gateways
      */
@@ -74,6 +74,10 @@ export type FlowNode = {
      * the step's entity id, null for a gateway
      */
     id: string | null;
+    /**
+     * for a gateway, the key of the step it stands before or after; null for a step
+     */
+    of: string | null;
     tagline: string | null;
     /**
      * a lane's key, null where the flow has no lanes
@@ -88,7 +92,8 @@ export type FlowNode = {
 /**
  * One flow as a picture of it needs it. Every `key` is a valid XML id, made from an entity's id
  * where the thing has one, so it is the same in every run, and no two keys of one flow graph are
- * the same; later stages read keys and build none.
+ * the same; the layout and the file make the few keys they add, a data reference's and the ids
+ * of the file's own elements, from these keys and a fixed prefix or suffix.
  * @typedef {object} FlowGraph
  * @property {{ key: string, id: string, name: string, tagline: string }} flow
  * @property {{ key: string, name: string, seat: string | null }[]} lanes        in the order the path first reaches them
@@ -103,9 +108,10 @@ export type FlowNode = {
  * @typedef {object} FlowNode
  * @property {string} key
  * @property {"step" | "gateway"} kind
- * @property {string} element      a step's kind's element, or "exclusive-gateway" or "parallel-gateway"
+ * @property {"task" | "user-task" | "service-task" | "sub-process" | "call-activity" | "start-event" | "message-start-event" | "timer-start-event" | "intermediate-event" | "message-catch-event" | "message-throw-event" | "timer-catch-event" | "end-event" | "message-end-event" | "terminate-end-event" | "exclusive-gateway" | "parallel-gateway"} element   a step's kind's element, or a gateway's
  * @property {string | null} name  a step's name, a split's question, null for a merge and for parallel gateways
  * @property {string | null} id    the step's entity id, null for a gateway
+ * @property {string | null} of    for a gateway, the key of the step it stands before or after; null for a step
  * @property {string | null} tagline
  * @property {string | null} lane  a lane's key, null where the flow has no lanes
  * @property {string | null} calls the called flow's id
@@ -186,7 +192,6 @@ export type FlowLayout = {
  * @returns {FlowLayout}
  */
 export declare function flowLayoutOf(flowGraph: FlowGraph): FlowLayout;
-export type Attributes = [string, string | number | null][];
 /**
  * One flow as a BPMN 2.0 file with its diagram: a collaboration with the flow as a participant and
  * its process, each other party as a participant with no process and the message flows; the

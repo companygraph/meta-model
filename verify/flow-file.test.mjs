@@ -160,3 +160,23 @@ for (const slug of ["build-a-change", "publish-a-release", "credit-a-charge"])
     }
     assert.equal(xml, fs.readFileSync(kept, "utf8"));
   });
+
+test("a step that names a flow it calls is written with the called element only where it is a call", () => {
+  // Seating made a plain task that still names Seat a party in `calls`, which the checks refuse.
+  const { graph: restaurant } = graphOf(tree(edit(step("run-an-evening", "seating"), "kind: Call", "kind: Task")));
+  const evening = flowOf(restaurant, "Run an evening"), file = fileOf(evening);
+  assert.equal(evening.nodes.find((n) => n.name === "Seating").calls !== null, true);
+  assert.equal(elementOf(file, evening.nodes.find((n) => n.name === "Seating").key).tag, "task");
+  assert.doesNotMatch(file, /calledElement/);
+});
+
+test("characters XML 1.0 forbids are left out of names and documentation", () => {
+  const instance = exampleGraph(), flow = instance.entities.find((e) => e.type === "flow" && e.name === "Credit a charge");
+  const start = instance.entities.find((e) => e.type === "step" && e.owner === flow.id && e.name === "Credit requested");
+  start.name = "Credit\u0008 requested\u000C";
+  start.tagline = "A customer\u0000 asks.";
+  const xml = fileOf(flowGraphOf(instance, flow.id));
+  assert.ok(xml.includes('name="Credit requested"'));
+  assert.ok(xml.includes("<documentation>A customer asks.</documentation>"));
+  assert.doesNotMatch(xml, /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/);
+});

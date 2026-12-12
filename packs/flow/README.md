@@ -44,22 +44,24 @@ What the tooling applies when it writes a flow as a BPMN 2.0 file, and, for what
 | BPMN 2.0 specification | Here |
 | --- | --- |
 | Process, and the Participant (pool) it belongs to | a `flow` |
+| Documentation of a process and of each of its elements | the tagline of the `flow` and of each `step` |
 | Participant whose process is not shown | a `flow` with no steps, or a name in `message-to` or `message-from` |
 | Lane | the `lane` of each step in it; nested lanes are not held |
 | Task, User Task, Service Task | a `step` whose kind's `element` names the one it is |
 | Sub-Process whose inside is not modeled | a `step` whose kind's `element` is `sub-process` |
-| Sub-Process with its inside, Call Activity | a `step` whose `calls` names the flow that holds the inside; it comes back as a call activity |
+| Sub-Process with its inside, Call Activity | a `step` whose `calls` names the flow that holds the inside; the element is the one its kind names, and `calls` names the called process of a call activity |
 | Start, intermediate and end events, plain, message, timer and terminate | a `step` whose kind's `element` names the event with its trigger or result |
 | Sequence Flow | a row of `## Leads to`; its name or condition is the row's `When` |
 | Exclusive Gateway that splits | the `question` of the step before it, and the `When` of each row |
 | Exclusive Gateway that merges | a step several steps lead to, with no `join` |
+| Exclusive Gateway with no name that splits | a step with more than one row in `## Leads to` and neither `question` nor `split`, which the checks refuse and the tooling still draws so |
 | Parallel Gateway that splits | `split` on the step before it |
 | Parallel Gateway that joins | `join` on the step after it |
 | A gateway straight after a gateway, and one that joins and splits at once | not held |
 | Message Flow | a row of `## Sends` on the sending step; to or from a party outside the model, `message-to` or `message-from` |
 | Message | not held: the sending step's name says what is sent |
 | Data Object | a `flow-data-object` |
-| Data Association | a row of `## Data`, `Access` as `reads` or `writes` |
+| Data Association | a row of `## Data`, `Access` as `reads` or `writes`; a read on an event that catches and a write on one that throws have no association in the specification and are not drawn |
 | A data object's state | not held; a name may carry it |
 | Data Store, and a process's own data inputs and outputs | not yet |
 | Text Annotation, Group | not yet; what an annotation says belongs in the page's prose |

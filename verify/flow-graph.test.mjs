@@ -5,8 +5,8 @@
 // example does not: a parallel split and its join, a call and a flow with no lanes.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { FlowError, flowGraphOf } from "../lib/flow.mjs";
-import { edit, exampleGraph, flowsUnderTest, graphOf, step, steps, tree } from "./flow-fixture.mjs";
+import { FlowError, flowGraphOf, flowLayoutOf } from "../lib/flow.mjs";
+import { F, dataObject, edit, exampleGraph, flowsUnderTest, graphOf, step, steps, tree } from "./flow-fixture.mjs";
 
 const graph = exampleGraph();
 const idOf = (type, name) => graph.entities.find((e) => e.type === type && e.name === name).id;
@@ -163,4 +163,65 @@ test("a flow with no steps, an id that is no flow, and a kind that names nothing
 test("the order of entities and edges changes nothing", () => {
   const shuffled = { ...graph, entities: [...graph.entities].reverse(), edges: [...graph.edges].reverse() };
   assert.deepEqual(flowGraphOf(shuffled, idOf("flow", "Build a change")), flowGraphOf(graph, idOf("flow", "Build a change")));
+});
+
+test("a step and a data object whose names hold backticks are read as the pages write them", () => {
+  const r = restaurant((m) => {
+    edit(step("cook-an-order", "cook-the-dishes"), "# Cook the dishes", "# Cook the `dishes`")(m);
+    edit(step("cook-an-order", "order-announced"), "| Cook the dishes |", "| Cook the `dishes` |")(m);
+    m.set(`${F}/cook-an-order/flow-data-objects/the-ticket.md`, dataObject({ h1: "The `ticket`", tagline: "What the waiter wrote down." }));
+    return edit(step("cook-an-order", "cook-the-dishes"), "| Dishes served | |", "| Dishes served | |\n\n## Data\n\n| Data object | Access |\n| --- | --- |\n| The `ticket` | reads |")(m);
+  });
+  const fg = flowGraphOf(r.graph, r.id("flow", "Cook an order"));
+  const cook = fg.nodes.find((n) => n.name === "Cook the `dishes`");
+  assert.ok(cook);
+  assert.ok(fg.flows.some((f) => f.to === cook.key));
+  assert.deepEqual(fg.data.map((d) => d.name), ["The `ticket`"]);
+  assert.deepEqual(fg.uses.map((u) => [u.node, u.access]), [[cook.key, "reads"]]);
+});
+
+test("an answer is named without the backticks its cell is written in", () => {
+  const r = restaurant(edit(step("seat-a-party", "check-the-booking"), "| Show the party to the table | yes |", "| Show the party to the table | `yes` |"));
+  const fg = flowGraphOf(r.graph, r.id("flow", "Seat a party"));
+  assert.deepEqual(fg.flows.filter((f) => f.name).map((f) => f.name).sort(), ["no", "yes"]);
+});
+
+test("a kind whose element the pack does not list is refused with the kind's name and the element it carries", () => {
+  const task = id("step-kind", "Task");
+  const unlisted = { ...g.graph, entities: g.graph.entities.map((e) => (e.id === task ? { ...e, fields: { ...e.fields, element: "user-tsak" } } : e)) };
+  assert.throws(() => flowGraphOf(unlisted, id("flow", "Seat a party")),
+    (e) => e instanceof FlowError && e.code === "unreadable" && e.message.includes("Task") && e.message.includes("user-tsak"));
+});
+
+test("a read on a start and a write on an end are left out, and a read on an end is kept", () => {
+  // The standard gives an event that catches only an output and one that throws only an input.
+  const data = (rows) => `\n## Data\n\n| Data object | Access |\n| --- | --- |\n${rows.map(([o, a]) => `| ${o} | ${a} |`).join("\n")}\n`;
+  const r = restaurant((m) => {
+    edit(step("seat-a-party", "party-arrived"), "| Check the booking | |", `| Check the booking | |\n${data([["Booking list", "reads"]])}`)(m);
+    m.set(step("seat-a-party", "party-seated"), `${m.get(step("seat-a-party", "party-seated"))}${data([["Seated party", "writes"], ["Booking list", "reads"]])}`);
+    return m;
+  });
+  const fg = flowGraphOf(r.graph, r.id("flow", "Seat a party"));
+  const at = (name) => fg.uses.filter((u) => u.node === fg.nodes.find((n) => n.name === name).key).map((u) => [fg.data.find((d) => d.key === u.data).name, u.access]);
+  assert.deepEqual(at("Party arrived"), []);
+  assert.deepEqual(at("Party seated"), [["Booking list", "reads"]]);
+});
+
+test("a step that sends to itself sends no message and draws no line", () => {
+  const r = restaurant(edit(step("seat-a-party", "tell-the-kitchen"), "| step | Order announced | Cook an order |",
+    "| step | Order announced | Cook an order |\n| step | Tell the kitchen | Seat a party |"));
+  const tell = r.graph.entities.find((e) => e.name === "Tell the kitchen");
+  assert.ok(r.graph.edges.some((e) => e.from === tell.id && e.to === tell.id && e.via === "Sends.Entity"));
+  const fg = flowGraphOf(r.graph, r.id("flow", "Seat a party"));
+  assert.ok(!fg.messages.some((m) => m.from === m.to));
+  assert.ok(!flowLayoutOf(fg).lines.some((x) => x.points.length === 2 && x.points[0].join() === x.points[1].join()));
+});
+
+test("a gateway names the step it was derived from", () => {
+  for (const [name, fg] of flowsUnderTest()) for (const n of fg.nodes) {
+    if (n.kind === "step") { assert.equal(n.of, null, name); continue; }
+    const from = fg.nodes.find((x) => x.key === n.of);
+    assert.equal(from?.kind, "step", `${name}: ${n.key}`);
+    assert.ok(fg.flows.some((f) => (f.from === n.key && f.to === n.of) || (f.from === n.of && f.to === n.key)), `${name}: ${n.key}`);
+  }
 });
