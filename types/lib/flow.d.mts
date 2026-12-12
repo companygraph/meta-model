@@ -32,11 +32,14 @@ export type FlowGraph = {
         id: string;
         name: string;
     }[];
+    /**
+     * one for each step and data object
+     */
     uses: {
         key: string;
         node: string;
         data: string;
-        access: "reads" | "writes";
+        access: "reads" | "writes" | "both";
     }[];
     /**
      * other flows by id, outside parties with id null
@@ -84,14 +87,15 @@ export type FlowNode = {
 /** @import { Entity, Edge, InstanceGraph } from "./instance.mjs" */
 /**
  * One flow as a picture of it needs it. Every `key` is a valid XML id, made from an entity's id
- * where the thing has one, so it is the same in every run; later stages read keys and build none.
+ * where the thing has one, so it is the same in every run, and no two keys of one flow graph are
+ * the same; later stages read keys and build none.
  * @typedef {object} FlowGraph
  * @property {{ key: string, id: string, name: string, tagline: string }} flow
  * @property {{ key: string, name: string, seat: string | null }[]} lanes        in the order the path first reaches them
  * @property {FlowNode[]} nodes                                                  in the order of one walk from the starts
  * @property {{ key: string, from: string, to: string, name: string | null }[]} flows   sequence flows, by node key
  * @property {{ key: string, id: string, name: string }[]} data
- * @property {{ key: string, node: string, data: string, access: "reads" | "writes" }[]} uses
+ * @property {{ key: string, node: string, data: string, access: "reads" | "writes" | "both" }[]} uses   one for each step and data object
  * @property {{ key: string, name: string, id: string | null }[]} parties        other flows by id, outside parties with id null
  * @property {{ key: string, from: string, to: string, name: string | null }[]} messages   an end is a node key, a party key or the flow's own key
  */

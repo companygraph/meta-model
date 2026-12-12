@@ -6,7 +6,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { FlowError, flowGraphOf } from "../lib/flow.mjs";
-import { edit, exampleGraph, graphOf, step, steps, tree } from "./flow-fixture.mjs";
+import { edit, exampleGraph, flowsUnderTest, graphOf, step, steps, tree } from "./flow-fixture.mjs";
 
 const graph = exampleGraph();
 const idOf = (type, name) => graph.entities.find((e) => e.type === type && e.name === name).id;
@@ -41,6 +41,30 @@ test("a message into a flow comes from the other flow as a party, and an outside
   const credit = flowGraphOf(graph, idOf("flow", "Credit a charge"));
   assert.deepEqual(credit.parties.map((p) => [p.name, p.id]), [["Customer", null]]);
   assert.equal(credit.messages.length, 3);
+});
+
+test("a step that reads and writes one object uses it once, as both", () => {
+  const g = flowGraphOf(graph, idOf("flow", "Build a change"));
+  const fix = g.nodes.find((n) => n.name === "Fix the findings").key;
+  const name = (key) => g.data.find((d) => d.key === key).name;
+  assert.deepEqual(g.uses.filter((u) => u.node === fix).map((u) => [name(u.data), u.access]), [["Review findings", "reads"], ["Reviewed change", "both"]]);
+});
+
+// Every key of one flow graph, whatever it names.
+const keysOf = (fg) => [fg.flow, ...fg.lanes, ...fg.nodes, ...fg.flows, ...fg.data, ...fg.uses, ...fg.parties, ...fg.messages].map((x) => x.key);
+
+test("no two keys of a flow graph are the same", () => {
+  for (const [name, fg] of flowsUnderTest()) assert.equal(new Set(keysOf(fg)).size, keysOf(fg).length, name);
+});
+
+test("two lanes whose words differ only in punctuation have two keys, the later one numbered", () => {
+  const r = restaurant(edit(step("seat-a-party", "hand-out-the-menus"), "lane: Host\n", "lane: Table-tablet\n"));
+  const fg = flowGraphOf(r.graph, r.id("flow", "Seat a party"));
+  assert.deepEqual(fg.lanes.map((l) => l.name), ["Host", "Table-tablet", "Table tablet"]);
+  const [, first, second] = fg.lanes.map((l) => l.key);
+  assert.notEqual(first, second);
+  assert.equal(second, `${first}_2`);
+  assert.equal(new Set(keysOf(fg)).size, keysOf(fg).length);
 });
 
 const restaurant = (change) => {
