@@ -33,13 +33,13 @@ The Object Management Group's usage guidelines for its marks allow one without p
 
 The specification's license grants the use of the specification to create and distribute software and special purpose specifications based upon it, and asks that the specification itself be neither modified nor copied or posted on a network. So the pack names the elements in its own words, reproduces no part of the specification and none of its figures, bundles none of its schema files, and links to the specification where the Object Management Group publishes it.
 
-The pack is written so that each flow corresponds to one BPMN 2.0 process within the elements the mapping lists. Its checks hold the structure of a flow, a start and an end, a path between them, a question on every split and a step that receives every message; they do not hold every rule of the specification, so the pack does not say that a file made from a flow is valid. The pack says it is based on the BPMN 2.0 specification and claims nothing more: the license and the specification's conformance clause keep any stronger claim for software that fully matches the applicable compliance points, a tool may claim a conformance sub-class only where it supports every element of it, and one that draws diagrams uses the specification's shapes. The pack defines no notation of its own; the tooling writes a flow as a BPMN 2.0 file with its diagram, laid out by the tooling, and what draws that file uses the standard's shapes.
+The pack is written so that each flow corresponds to one BPMN 2.0 process within the elements the mapping lists. Its checks hold the structure of a flow, a start and an end, a path between them, a question on every split and a step that receives every message; they do not hold every rule of the specification, so the pack does not say that a file made from a flow is valid. The pack says it is based on the BPMN 2.0 specification and claims nothing more: the license and the specification's conformance clause keep any stronger claim for software that fully matches the applicable compliance points, a tool may claim a conformance sub-class only where it supports every element of it, and one that draws diagrams uses the specification's shapes. The pack defines no notation of its own; the tooling writes a flow as a BPMN 2.0 file with its diagram, which it lays out itself, and what draws that file uses the standard's shapes.
 
 BPMN and Business Process Model and Notation are either registered trademarks or trademarks of Object Management Group, Inc. in the United States and/or other countries.
 
 ## Mapping to the BPMN 2.0 specification
 
-The contract a tool reads that makes a BPMN file from pages or pages from one. What never comes back is what this table says is not held.
+What the tooling applies when it writes a flow as a BPMN 2.0 file, and, for whatever reads such a file into pages one day, what would not come back, which is what this table says is not held. Nothing reads a file back into pages today.
 
 | BPMN 2.0 specification | Here |
 | --- | --- |
@@ -77,7 +77,7 @@ The contract a tool reads that makes a BPMN file from pages or pages from one. W
 6. **A message is written on the sender only** and has no page of its own.
 7. **An embedded sub-process and a call activity are one thing,** a step that calls a flow.
 8. **The kind of step is the company's,** where the BPMN elements are a closed list; each kind names the element it is.
-9. **Nothing holds a position.** A diagram is laid out by whatever draws it.
+9. **The pages hold no position.** The tooling lays a diagram out when it writes a flow's file.
 10. **The checks require what the practice advises:** a start and an end on every flow, a question on every exclusive split and an answer on every row leaving it, and no message within one flow.
 
 ## What the checks hold
