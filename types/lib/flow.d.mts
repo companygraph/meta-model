@@ -126,3 +126,61 @@ export declare class FlowError extends Error {
  * @returns {FlowGraph}
  */
 export declare function flowGraphOf(graph: InstanceGraph, id: string): FlowGraph;
+export type Box = {
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+};
+export type FlowLayout = {
+    width: number;
+    height: number;
+    pool: Box & {
+        key: string;
+    };
+    lanes: (Box & {
+        key: string;
+    })[];
+    nodes: (Box & {
+        key: string;
+    })[];
+    /**
+     * one data reference for each entry of `uses`
+     */
+    refs: (Box & {
+        key: string;
+        use: string;
+    })[];
+    parties: (Box & {
+        key: string;
+    })[];
+    /**
+     * empty until Task 5
+     */
+    lines: {
+        key: string;
+        kind: "flow" | "message" | "association";
+        from: string;
+        to: string;
+        back: boolean;
+        points: [number, number][];
+    }[];
+    /**
+     * empty until Task 5
+     */
+    labels: (Box & {
+        of: string;
+    })[];
+};
+/**
+ * The grid. A node's column is its longest distance from where the walk starts, the flows that
+ * close a circle left out; a lane is a band of rows, where nodes of one lane that share a column
+ * take a row each; above each row a band free of shapes for the lines that run along it, then
+ * the data band where the row's data references stand above their steps. A column is as wide as
+ * its widest content, its shapes and the names beside and below them, and the gaps between
+ * columns hold no shape, so a line can run up and down in them. Gaps and bands widen by TRACK for
+ * each line that may pass, so the lines can take tracks of their own without a shape moving.
+ * @param {FlowGraph} flowGraph
+ * @returns {FlowLayout}
+ */
+export declare function flowLayoutOf(flowGraph: FlowGraph): FlowLayout;
