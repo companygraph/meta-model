@@ -186,3 +186,17 @@ export type FlowLayout = {
  * @returns {FlowLayout}
  */
 export declare function flowLayoutOf(flowGraph: FlowGraph): FlowLayout;
+export type Attributes = [string, string | number | null][];
+/**
+ * One flow as a BPMN 2.0 file with its diagram: a collaboration with the flow as a participant and
+ * its process, each other party as a participant with no process and the message flows; the
+ * process with its lanes, nodes, sequence flows and data; and the diagram interchange at the
+ * layout's places. Every id is a key of the flow graph or the layout, or one made from such a key
+ * and a fixed suffix, so two runs and two releases give the same ids. Data associations are
+ * written as Camunda's modeler writes them: a write as an output association on the step, a read
+ * as an input association whose target is a property of the step that stands for its input.
+ * @param {FlowGraph} flowGraph
+ * @param {FlowLayout} layout
+ * @returns {string} the file, ending in one newline
+ */
+export declare function flowFileOf(flowGraph: FlowGraph, layout: FlowLayout): string;
