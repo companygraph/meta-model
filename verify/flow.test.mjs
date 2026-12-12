@@ -164,3 +164,39 @@ test("a kind no step names fails once, as vocabulary nobody uses", () => {
   assert.equal(only(f, "timer.md", "gathers at least 1").length, 1, f.join("\n"));
   assert.equal(f.length, 1);
 });
+
+test("a flow whose steps name no start fails once on the flow, and no step is reported unreached", () => {
+  const f = failures(tree(edit(step("cook-an-order", "order-announced"), "kind: Message start", "kind: Task")));
+  assert.equal(only(f, "cook-an-order.md", "no start").length, 1, f.join("\n"));
+  assert.equal(only(f, "is reached from no start").length, 0);
+});
+
+test("a flow whose steps name no end fails once on the flow", () => {
+  const f = failures(tree(edit(step("run-an-evening", "doors-closed"), "kind: End", "kind: Task")));
+  assert.equal(only(f, "run-an-evening.md", "no end").length, 1, f.join("\n"));
+  assert.equal(only(f, "reaches no end").length, 0);
+});
+
+test("a step no path reaches from a start fails, naming the step", () => {
+  const f = failures(tree(edit(step("seat-a-party", "check-the-booking"), "| Offer a free table | no |\n", "")));
+  assert.equal(only(f, "offer-a-free-table.md", "is reached from no start").length, 1, f.join("\n"));
+});
+
+test("two steps that lead only to each other each reach no end, once", () => {
+  const f = failures(tree((m) => {
+    edit(step("seat-a-party", "hand-out-the-menus"), "| Party seated |", "| Offer a free table |")(m);
+    edit(step("seat-a-party", "offer-a-free-table"), "| Show the party to the table |", "| Hand out the menus |")(m);
+    return m;
+  }));
+  assert.equal(only(f, "reaches no end").length, 2, f.join("\n"));
+});
+
+test("a kind that names nothing is R4's alone, and the flow's path waits on it", () => {
+  const f = failures(tree(edit(step("cook-an-order", "cook-the-dishes"), "kind: Task", "kind: Tusk")));
+  assert.equal(f.length, 1, f.join("\n"));
+  assert.ok(f[0].includes("(R4)"));
+});
+
+test("a flow with no steps is asked for no start and no end", () => {
+  assert.equal(only(failures(tree()), "supplier").length, 0);
+});
