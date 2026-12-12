@@ -7,7 +7,7 @@ requires:
 
 # Reviewer
 
-> The seat that reads one change against what was asked, returns findings with a severity and changes nothing.
+> The seat that reads one change against what was asked, returns findings with a severity and leaves the change itself as it was written.
 
 ## What it takes
 

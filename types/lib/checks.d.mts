@@ -89,6 +89,88 @@ export type TypeEntry = {
         };
     };
     /**
+     * The path the pages of one owner draw along the `column` of their `section` table, each page's `via` entity carrying in its enum field `by` a token that makes the page a start (`starts`) or an end (`ends`), with the fields an end never carries (`closed`) and the field that waits for every page leading in (`join`), and holds three norms with it: an owner with pages has a start and an end, every page lies on a path from a start to an end, and nothing leads to a start and nothing out of an end; a break is told where it is, a page that reaches no end only where every page it reaches reaches it back and one no start reaches only where it reaches every page leading to it; a `via` naming nothing, a token off its list and a row naming no page of the owner are R4's, R8's and R5's findings, and the owner's path waits on them.
+     */
+    path?: {
+        section: string;
+        column: string;
+        via: string;
+        by: string;
+        starts: string[];
+        ends: string[];
+        closed: string[];
+        join: string;
+    };
+    /**
+     * How a page's `section` table splits its path: the page writes its `question` field and each row answers it in `column`, one answer to a row, or writes its `split` field and every row is taken, never both and never neither where the table has more than one row; a table off the schema's header is the column check's and is not read.
+     */
+    splits?: {
+        section: string;
+        column: string;
+        question: string;
+        split: string;
+    };
+    /**
+     * The places, fields written with a value or sections holding a row, that stand only on a page whose `via` entity carries in its enum field `by` a token among `in`, and the tokens in `always` whose pages carry at least one of them; a `via` naming nothing and a token off its list are R4's and R8's findings, and the page waits on them, and a section holding a table off the schema's header is the column check's and leaves `always` unjudged on the page.
+     */
+    standsOn?: {
+        places: ({
+            field: string;
+        } | {
+            section: string;
+        })[];
+        via: string;
+        by: string;
+        in: string[];
+        always?: string[];
+    }[];
+    /**
+     * On an owned type, the messages a page sends, one to a row of its `section` table naming in `type` the page's own type or its owner's, in `entity` a page or an owner, and in `owner` the owner of a page: each goes to an owner other than the page's own and lands on a page whose `via` entity carries in its enum field `by` a token among `lands`, and every page carrying such a token is named by a row or writes `or`; a row that resolves to nothing is R4's or R8's and counts only as naming every page whose name is its `entity` and, where its `owner` resolves, every page of that owner, a page whose token cannot be read is not judged for where a message lands, and a table off the schema's header is the column check's and leaves every page unjudged for who sends to it.
+     */
+    sends?: {
+        section: string;
+        type: string;
+        entity: string;
+        owner: string;
+        via: string;
+        by: string;
+        lands: string[];
+        or: string;
+    };
+    /**
+     * A section whose table holds one row at most; a table off the schema's header is the column check's and is not read.
+     */
+    single?: string;
+    /**
+     * What a page that is the inside of an entity of type `is`, named by the one row of its `section` table in `entity` with its owner in `owner`, owes it: each owned page of `lanes.of` whose `lanes.field` names an entity of the type that field declares finds it in one of the realized entity's `among` fields, each value of its `each` field is such a page's `lanes.field`, and each cell of its `produces.section` table's `produces.column` is named in `produces.in` by a page of `produces.of` on a row whose `where.column` is `where.is`; a section with more than one row is `single`'s, a row that does not resolve R4's or R8's, a row of another type no claim, a lane that names nothing of that type a name held to nothing, and a page that owns no page of `lanes.of` or none of `produces.of` held to no lane or no deliverable, its inside not written yet.
+     */
+    inside?: {
+        section: string;
+        type: string;
+        entity: string;
+        owner: string;
+        is: string;
+        lanes: {
+            of: string;
+            field: string;
+            among: string[];
+            each: string;
+        };
+        produces: {
+            section: string;
+            column: string;
+            of: string;
+            in: {
+                section: string;
+                column: string;
+            };
+            where: {
+                column: string;
+                is: string;
+            };
+        };
+    };
+    /**
      * Where every entity is named by one page of the type at most: in a list field (`field`), or in the `column` of the `section` table, a reference column; with `where`, only rows whose `where.column` cell holds `where.is` count, so one system holds a concept as master while any number read it; with `when`, only pages whose field `via` names an entity carrying `field` with the value `is` count; with `until`, a page whose date field of that name has passed, read as R9 reads an `end`, is not counted.
      */
     once?: ({
@@ -209,11 +291,16 @@ export type TypeEntry = {
         column: string;
     };
     /**
-     * An entity named by at least `least` entities of the type `by` in their `field`, unless the instance holds fewer than `least` of them.
+     * An entity named by at least `least` entities of the type `by`, in their `field` or, with `section` and `column`, in that column of that section's table, a page once however many rows, unless the instance holds fewer than `least` of them; where the type is owned, only the `by` pages under the same owner count and an owner with fewer than `least` of them holds its entities to nothing, as does one gathered in a column where a `by` page holds a table off the schema's header, the column check's, or a row naming no entity of the type under it, R4's.
      */
     gathers?: {
         by: string;
         field: string;
+        least: number;
+    } | {
+        by: string;
+        section: string;
+        column: string;
         least: number;
     };
     /**
@@ -327,6 +414,14 @@ export type Check = {
  * @property {string} [flat] A field naming an entity of the page's own type that is one level deep: the entity named carries the field empty, so a copy is never a copy of a copy.
  * @property {{ field: string, by: string }} [descends] A field naming entities of the page's own type, each of which carries in the enum field `by` a token at the page's own place in its schema's list or after it, the list read from the top down. A value off the list is R8's, and a name that resolves to nothing R4's, and neither is compared.
  * @property {{ section: string, column: string, from: { section: string, column: string } }} [branches] A table whose labels each begin with a label of the `from` table's column and go on with one lowercase letter: an extension `2a` branches from step `2`. A label that is no token is the label check's and is not read here.
+ * @property {{ section: string, column: string, via: string, by: string, starts: string[], ends: string[], closed: string[], join: string }} [path] The path the pages of one owner draw along the `column` of their `section` table, each page's `via` entity carrying in its enum field `by` a token that makes the page a start (`starts`) or an end (`ends`), with the fields an end never carries (`closed`) and the field that waits for every page leading in (`join`), and holds three norms with it: an owner with pages has a start and an end, every page lies on a path from a start to an end, and nothing leads to a start and nothing out of an end; a break is told where it is, a page that reaches no end only where every page it reaches reaches it back and one no start reaches only where it reaches every page leading to it; a `via` naming nothing, a token off its list and a row naming no page of the owner are R4's, R8's and R5's findings, and the owner's path waits on them.
+ * @property {{ section: string, column: string, question: string, split: string }} [splits] How a page's `section` table splits its path: the page writes its `question` field and each row answers it in `column`, one answer to a row, or writes its `split` field and every row is taken, never both and never neither where the table has more than one row; a table off the schema's header is the column check's and is not read.
+ * @property {{ places: ({ field: string } | { section: string })[], via: string, by: string, in: string[], always?: string[] }[]} [standsOn] The places, fields written with a value or sections holding a row, that stand only on a page whose `via` entity carries in its enum field `by` a token among `in`, and the tokens in `always` whose pages carry at least one of them; a `via` naming nothing and a token off its list are R4's and R8's findings, and the page waits on them, and a section holding a table off the schema's header is the column check's and leaves `always` unjudged on the page.
+ * @property {{ section: string, type: string, entity: string, owner: string, via: string, by: string, lands: string[], or: string }} [sends] On an owned type, the messages a page sends, one to a row of its `section` table naming in `type` the page's own type or its owner's, in `entity` a page or an owner, and in `owner` the owner of a page: each goes to an owner other than the page's own and lands on a page whose `via` entity carries in its enum field `by` a token among `lands`, and every page carrying such a token is named by a row or writes `or`; a row that resolves to nothing is R4's or R8's and counts only as naming every page whose name is its `entity` and, where its `owner` resolves, every page of that owner, a page whose token cannot be read is not judged for where a message lands, and a table off the schema's header is the column check's and leaves every page unjudged for who sends to it.
+ * @property {string} [single] A section whose table holds one row at most; a table off the schema's header is the column check's and is not read.
+ * @property {{ section: string, type: string, entity: string, owner: string, is: string,
+ *   lanes: { of: string, field: string, among: string[], each: string },
+ *   produces: { section: string, column: string, of: string, in: { section: string, column: string }, where: { column: string, is: string } } }} [inside] What a page that is the inside of an entity of type `is`, named by the one row of its `section` table in `entity` with its owner in `owner`, owes it: each owned page of `lanes.of` whose `lanes.field` names an entity of the type that field declares finds it in one of the realized entity's `among` fields, each value of its `each` field is such a page's `lanes.field`, and each cell of its `produces.section` table's `produces.column` is named in `produces.in` by a page of `produces.of` on a row whose `where.column` is `where.is`; a section with more than one row is `single`'s, a row that does not resolve R4's or R8's, a row of another type no claim, a lane that names nothing of that type a name held to nothing, and a page that owns no page of `lanes.of` or none of `produces.of` held to no lane or no deliverable, its inside not written yet.
  * @property {({ field: string, when?: { via: string, field: string, is: string }, until?: string } | { section: string, column: string, where?: { column: string, is: string }, when?: { via: string, field: string, is: string }, until?: string })[]} [once] Where every entity is named by one page of the type at most: in a list field (`field`), or in the `column` of the `section` table, a reference column; with `where`, only rows whose `where.column` cell holds `where.is` count, so one system holds a concept as master while any number read it; with `when`, only pages whose field `via` names an entity carrying `field` with the value `is` count; with `until`, a page whose date field of that name has passed, read as R9 reads an `end`, is not counted.
  * @property {{ field: string, when: { via: string, field: string, is: string }, until?: string }} [within] A field that is written only on a page satisfying `when`, and names only an entity that does: the field `via` names an entity carrying `field` with the value `is`; with `until`, a page whose date field of that name has not passed names no entity whose date there has passed, and one whose date has passed is held to `when` all the same.
  * @property {{ field: string, via: string, carries: string, is: string }} [inherits] A field naming an entity of the page's own type whose `via` entity carries `carries: is`, written only on a page whose own `via` entity carries it too; a blank `carries` is not `is`. A page `within` refuses on the same field, and a value R4 or R8 refuses, is that check's and is not read again.
@@ -336,7 +431,7 @@ export type Check = {
  * @property {{ section: string, column: string, field: string, is: string, needs: string, when?: { via: string, field: string, is: string } }} [beside] A table that names an entity carrying `field: is` in `column` names one carrying `field: needs` too; with `when`, only on a page whose `when.via` entity carries `when.field: is`. A row whose entity cannot be judged, a cell naming nothing or an entity whose field is missing or off its tokens, is another check's finding, and the page waits on it.
  * @property {{ section: string, column: string, value: string, by: string }} [atMostOne] A table in which at most one distinct `by` entity holds `value` in `column`, so one entity on several rows holding it counts once.
  * @property {{ section: string, by: string, column: string }} [samePer] A table whose rows sharing a value in `by` carry one value in `column`, an enum column: a value outside its tokens is R8's, and a blank one the required-column check's, and neither is compared.
- * @property {{ by: string, field: string, least: number }} [gathers] An entity named by at least `least` entities of the type `by` in their `field`, unless the instance holds fewer than `least` of them.
+ * @property {{ by: string, field: string, least: number } | { by: string, section: string, column: string, least: number }} [gathers] An entity named by at least `least` entities of the type `by`, in their `field` or, with `section` and `column`, in that column of that section's table, a page once however many rows, unless the instance holds fewer than `least` of them; where the type is owned, only the `by` pages under the same owner count and an owner with fewer than `least` of them holds its entities to nothing, as does one gathered in a column where a `by` page holds a table off the schema's header, the column check's, or a row naming no entity of the type under it, R4's.
  * @property {{ section: string, by: string, field: string }} [binds] An entity whose table `section` names more than one distinct entity, has no rows, or is named by an entity of the type `by` in its `field`.
  * @property {{ field: string, shares: string[] }} [compensated] A list field naming entities of the page's own type, each of which shares at least one value with the page in one of the list fields `shares`: a control holds another's gap only toward a risk or a rule both answer to. A name that is the page's own fails, since nothing holds its own gap; one that resolves to nothing is R4's and is not read.
  * @property {{ field: string, status: string }} [replaced] The entities another names in `field` all carry one value in `status`, and not the value most entities outside them carry.

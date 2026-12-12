@@ -1547,6 +1547,24 @@ test("init --pack requirements vendors the pack, and the instance it writes pass
   assert.doesNotThrow(() => run(["check", root]));
 });
 
+test("init --pack flow vendors the pack, and the instance it writes passes check", () => {
+  const root = temp();
+  run(["init", root, "--name", "Acme", "--agent", "claude", "--pack", "flow"]);
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, ".companygraph/manifest.json"), "utf8"));
+  assert.deepEqual(manifest.packs, ["flow"]);
+  for (const n of ["flow", "step", "flow-data-object", "step-kind"]) assert.ok(fs.existsSync(path.join(root, "meta/flow", `${n}-schema.md`)), n);
+  assert.ok(fs.existsSync(path.join(root, "model/flows")), "the flow's folder is made");
+  assert.ok(fs.existsSync(path.join(root, "model/step-kinds")), "the kind's folder is made");
+  assert.doesNotThrow(() => run(["check", root]));
+});
+
+test("upgrade --pack flow on an instance that took landscape lists both", () => {
+  const root = temp();
+  run(["init", root, "--name", "Acme", "--agent", "claude", "--pack", "landscape"]);
+  run(["upgrade", root, "--pack", "flow"]);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root, ".companygraph/manifest.json"), "utf8")).packs, ["landscape", "flow"]);
+});
+
 test("init with --pack given twice joins the packs, as --pack organization,landscape does", () => {
   const root = temp();
   run(["init", root, "--name", "Acme", "--agent", "claude", "--pack", "organization", "--pack", "landscape"]);
