@@ -217,3 +217,33 @@ test("a join on a step that one step leads to fails", () => {
   const f = failures(tree(edit(step("cook-an-order", "cook-the-dishes"), "lane: Cook", "lane: Cook\njoin: parallel")));
   assert.equal(only(f, "cook-the-dishes.md", "`join`", "more than one").length, 1, f.join("\n"));
 });
+
+const CHECK = step("seat-a-party", "check-the-booking"), SHOW = step("seat-a-party", "show-the-party-to-the-table");
+
+test("a step that leads to two steps and says neither a question nor a split fails", () => {
+  const f = failures(tree(edit(SHOW, "split: parallel\n", "")));
+  assert.equal(only(f, "show-the-party-to-the-table.md", "neither").length, 1, f.join("\n"));
+});
+
+test("a question and a split on one step fail, whatever its rows", () => {
+  const f = failures(tree(edit(CHECK, "question: Booking found?", "question: Booking found?\nsplit: parallel")));
+  assert.equal(only(f, "check-the-booking.md", "`question` and `split`").length, 1, f.join("\n"));
+});
+
+test("with a question, a row without an answer fails, and so do two rows with one answer", () => {
+  const a = failures(tree(edit(CHECK, "| Offer a free table | no |", "| Offer a free table | |")));
+  assert.equal(only(a, "check-the-booking.md", "carries no `When`").length, 1, a.join("\n"));
+  const b = failures(tree(edit(CHECK, "| Offer a free table | no |", "| Offer a free table | yes |")));
+  assert.equal(only(b, "check-the-booking.md", '"yes"', "twice").length, 1, b.join("\n"));
+});
+
+test("without a question, a row that carries an answer fails", () => {
+  const f = failures(tree(edit(SHOW, "| Tell the kitchen | |", "| Tell the kitchen | always |")));
+  assert.equal(only(f, "show-the-party-to-the-table.md", "no `question`").length, 1, f.join("\n"));
+});
+
+test("a flow that names two things it is the inside of fails once", () => {
+  const f = failures(tree(edit(`${F}/seat-a-party/seat-a-party.md`, "| phase | Seating | Service |", "| phase | Seating | Service |\n| process | Service | |")));
+  assert.equal(only(f, "seat-a-party.md", "## Realizes", "one at most").length, 1, f.join("\n"));
+  assert.equal(f.length, 1);
+});
