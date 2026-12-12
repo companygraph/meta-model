@@ -306,3 +306,9 @@ test("a step named like a receiving step of another flow does not count as that 
   assert.equal(only(f, "run-an-evening/steps/order-announced.md", "nobody sends").length, 1, f.join("\n"));
   assert.equal(only(f, "cook-an-order/steps/order-announced.md").length, 0);
 });
+
+test("a message whose step is misspelled is R4's alone", () => {
+  const f = failures(tree(edit(TELL, ROW, "| step | Order anounced | Cook an order |")));
+  assert.equal(f.length, 1, f.join("\n"));
+  assert.ok(f[0].includes("(R4)"), f[0]);
+});
