@@ -1647,7 +1647,7 @@ test("flow names a page as check does, refuses an --out it cannot write and an e
   assert.match(refused([root, "--name", "Take an order"]), /^✗ R4: "Order lost" in model\/flows\/take-an-order\/steps\/check-the-order\.md .*; "companygraph check" names every page that cannot be read, and why\n$/);
 });
 
-test("flow lets a fault that is no page's rise as it is, without sending the person to check", () => {
+test("flow lets a fault that is no page's rise as it is, without sending the person to check", { skip: process.platform === "win32" && "Windows has no read bit to take away, so the page is read all the same" }, () => {
   const root = temp();
   run(["init", root, "--name", "Acme", "--agent", "claude", "--pack", "flow"]);
   writeFlow(root);
