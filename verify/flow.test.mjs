@@ -200,3 +200,20 @@ test("a kind that names nothing is R4's alone, and the flow's path waits on it",
 test("a flow with no steps is asked for no start and no end", () => {
   assert.equal(only(failures(tree()), "supplier").length, 0);
 });
+
+test("a row that leads to a start fails on the page that carries it", () => {
+  const f = failures(tree(edit(step("cook-an-order", "cook-the-dishes"), "| Dishes served | |", "| Dishes served | |\n| Order announced | |")));
+  assert.equal(only(f, "cook-the-dishes.md", "Order announced", "nothing leads to a start").length, 1, f.join("\n"));
+});
+
+test("an end that leads on, asks a question or splits fails for each", () => {
+  const f = failures(tree(edit(step("run-an-evening", "doors-closed"), "kind: End", "kind: End\nquestion: Anyone left?\nsplit: parallel")));
+  assert.equal(only(f, "doors-closed.md", "an end leads nowhere").length, 2, f.join("\n"));
+  const g = failures(tree((m) => m.set(step("run-an-evening", "doors-closed"), `${m.get(step("run-an-evening", "doors-closed"))}\n## Leads to\n\n| Step | When |\n| --- | --- |\n| Seating | |\n`)));
+  assert.equal(only(g, "doors-closed.md", "an end leads nowhere").length, 1, g.join("\n"));
+});
+
+test("a join on a step that one step leads to fails", () => {
+  const f = failures(tree(edit(step("cook-an-order", "cook-the-dishes"), "lane: Cook", "lane: Cook\njoin: parallel")));
+  assert.equal(only(f, "cook-the-dishes.md", "`join`", "more than one").length, 1, f.join("\n"));
+});
