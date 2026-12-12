@@ -1,13 +1,15 @@
 // verify/flow-fixture.mjs
 // The restaurant the flow pack is tested on, shared by flow.test.mjs, which holds the pack's
-// checks to it, and name-cells.test.mjs, which reads it as a parsed instance. The flow pack is
-// read through its real schemas: packs/flow/ is read from disk, so a test fails if the schemas
-// and the checks part. The core types a flow, a step and a data object name are bare, as
+// checks to it, and by name-cells.test.mjs and the flow-*.test.mjs files, which read it as a
+// parsed instance. The flow pack is read through its real schemas: packs/flow/ is read from
+// disk, so a test fails if the schemas and the checks part. The core types a flow, a step and a data object name are bare, as
 // landscape.test.mjs has them, but for a process and a phase: a phase is slim and written here,
 // since a flow that realizes one is held against its seats and its deliverables.
 import fs from "node:fs";
 import { checkInstance, vocabularyOf } from "../lib/checks.mjs";
+import { flowGraphOf } from "../lib/flow.mjs";
 import { parseInstance } from "../lib/instance.mjs";
+import { exampleSchemas } from "./example.mjs";
 
 const pack = (n) => fs.readFileSync(new URL(`../packs/flow/${n}-schema.md`, import.meta.url), "utf8");
 const head = (type, location) => [`# ${type[0].toUpperCase()}${type.slice(1)} Schema`, "", `> A ${type}.`, "", "## File Location", "", `\`${location}\``, ""];
@@ -149,4 +151,26 @@ const graphOf = (files) => {
   return { graph: parseInstance(pages, { schemas }), schemas, types: vocabularyOf({ core: "meta/core", packs: PACKS }).types };
 };
 
-export { tree, edit, F, K, step, kind, flow, steps, nothingYet, PACKS, failures, only, graphOf };
+// The meta-model's own example as a parsed instance: every page under example/model, keyed
+// relative to it, read against the schemas the example takes, as check.mjs parses it.
+const exampleGraph = () => {
+  const root = new URL("../example/model/", import.meta.url);
+  const pages = new Map();
+  for (const path of fs.readdirSync(root, { recursive: true, encoding: "utf8" }).map((p) => p.split("\\").join("/")).sort())
+    if (path.endsWith(".md")) pages.set(path, fs.readFileSync(new URL(path, root), "utf8"));
+  return parseInstance(pages, { schemas: exampleSchemas() });
+};
+
+// The flows the layout and the file are held to, one set for every test that reads them: the
+// example's three, and the restaurant's three with steps, which hold a parallel split and its
+// join, a call and a flow with no lanes.
+const flowsUnderTest = () => {
+  const example = exampleGraph(), restaurant = graphOf(tree()).graph;
+  const read = (graph, name) => [name, flowGraphOf(graph, graph.entities.find((e) => e.type === "flow" && e.name === name).id)];
+  return [
+    ...["Build a change", "Publish a release", "Credit a charge"].map((name) => read(example, name)),
+    ...["Seat a party", "Cook an order", "Run an evening"].map((name) => read(restaurant, name)),
+  ];
+};
+
+export { tree, edit, F, K, step, kind, flow, steps, nothingYet, PACKS, failures, only, graphOf, exampleGraph, flowsUnderTest };

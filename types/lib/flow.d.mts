@@ -1,0 +1,124 @@
+import type { InstanceGraph } from "./instance.mjs";
+export type FlowGraph = {
+    flow: {
+        key: string;
+        id: string;
+        name: string;
+        tagline: string;
+    };
+    /**
+     * in the order the path first reaches them
+     */
+    lanes: {
+        key: string;
+        name: string;
+        seat: string | null;
+    }[];
+    /**
+     * in the order of one walk from the starts
+     */
+    nodes: FlowNode[];
+    /**
+     * sequence flows, by node key
+     */
+    flows: {
+        key: string;
+        from: string;
+        to: string;
+        name: string | null;
+    }[];
+    data: {
+        key: string;
+        id: string;
+        name: string;
+    }[];
+    uses: {
+        key: string;
+        node: string;
+        data: string;
+        access: "reads" | "writes";
+    }[];
+    /**
+     * other flows by id, outside parties with id null
+     */
+    parties: {
+        key: string;
+        name: string;
+        id: string | null;
+    }[];
+    /**
+     * an end is a node key, a party key or the flow's own key
+     */
+    messages: {
+        key: string;
+        from: string;
+        to: string;
+        name: string | null;
+    }[];
+};
+export type FlowNode = {
+    key: string;
+    kind: "step" | "gateway";
+    /**
+     * a step's kind's element, or "exclusive-gateway" or "parallel-gateway"
+     */
+    element: string;
+    /**
+     * a step's name, a split's question, null for a merge and for parallel gateways
+     */
+    name: string | null;
+    /**
+     * the step's entity id, null for a gateway
+     */
+    id: string | null;
+    tagline: string | null;
+    /**
+     * a lane's key, null where the flow has no lanes
+     */
+    lane: string | null;
+    /**
+     * the called flow's id
+     */
+    calls: string | null;
+};
+/** @import { Entity, Edge, InstanceGraph } from "./instance.mjs" */
+/**
+ * One flow as a picture of it needs it. Every `key` is a valid XML id, made from an entity's id
+ * where the thing has one, so it is the same in every run; later stages read keys and build none.
+ * @typedef {object} FlowGraph
+ * @property {{ key: string, id: string, name: string, tagline: string }} flow
+ * @property {{ key: string, name: string, seat: string | null }[]} lanes        in the order the path first reaches them
+ * @property {FlowNode[]} nodes                                                  in the order of one walk from the starts
+ * @property {{ key: string, from: string, to: string, name: string | null }[]} flows   sequence flows, by node key
+ * @property {{ key: string, id: string, name: string }[]} data
+ * @property {{ key: string, node: string, data: string, access: "reads" | "writes" }[]} uses
+ * @property {{ key: string, name: string, id: string | null }[]} parties        other flows by id, outside parties with id null
+ * @property {{ key: string, from: string, to: string, name: string | null }[]} messages   an end is a node key, a party key or the flow's own key
+ */
+/**
+ * @typedef {object} FlowNode
+ * @property {string} key
+ * @property {"step" | "gateway"} kind
+ * @property {string} element      a step's kind's element, or "exclusive-gateway" or "parallel-gateway"
+ * @property {string | null} name  a step's name, a split's question, null for a merge and for parallel gateways
+ * @property {string | null} id    the step's entity id, null for a gateway
+ * @property {string | null} tagline
+ * @property {string | null} lane  a lane's key, null where the flow has no lanes
+ * @property {string | null} calls the called flow's id
+ */
+/** Why a flow cannot be read: no flow by that id, a flow with no steps, or a path that cannot be followed. */
+export declare class FlowError extends Error {
+    /** @type {"not_a_flow" | "no_steps" | "unreadable"} */
+    code: "not_a_flow" | "no_steps" | "unreadable";
+    /**
+     * @param {"not_a_flow" | "no_steps" | "unreadable"} code
+     * @param {string} message
+     */
+    constructor(code: "not_a_flow" | "no_steps" | "unreadable", message: string);
+}
+/**
+ * @param {InstanceGraph} graph
+ * @param {string} id
+ * @returns {FlowGraph}
+ */
+export declare function flowGraphOf(graph: InstanceGraph, id: string): FlowGraph;
