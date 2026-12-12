@@ -72,7 +72,7 @@ A step is one thing on the path of a flow, a task, an event or a call to another
 
 ## Purpose
 
-A step answers “what is done here, by whom, and what comes next?” It is a page and not a row because the step before it has to name it, and only an entity can be named (R2, R3); a gateway has no page, since an exclusive split is the `question` on the step before it and the `When` of each row leaving it, a parallel split is `split`, a parallel join is `join` on the step the paths meet at, and a step that several steps lead to without `join` is where alternative paths come together again. A message between two flows is a row of `## Sends` on the step that sends it, and the receiving step writes nothing. BPMN and Business Process Model and Notation are either registered trademarks or trademarks of Object Management Group, Inc. in the United States and/or other countries.
+A step answers “what is done here, by whom and what comes next?” It is a page and not a row because the step before it has to name it, and only an entity can be named (R2, R3); a gateway has no page, since an exclusive split is the `question` on the step before it and the `When` of each row leaving it, a parallel split is `split`, a parallel join is `join` on the step the paths meet at and a step that several steps lead to without `join` is where alternative paths come together again. A message between two flows is a row of `## Sends` on the step that sends it, and the receiving step writes nothing. BPMN and Business Process Model and Notation are either registered trademarks or trademarks of Object Management Group, Inc. in the United States and/or other countries.
 
 ## Writing rules
 
@@ -80,7 +80,7 @@ A step answers “what is done here, by whom, and what comes next?” It is a pa
 - The H1 of an event names an object and the state reached, in the words of the business result: `Invoice paid`, not `Invoice processed`.
 - The H1 of a call names its object and the activity as a noun, `Invoice review`, and `calls` names the flow.
 - The H1 of a timer says when, `Two days after the request`, as an event names a state.
-- `question` is a question the step can answer from what it found, and each `When` is one answer: `yes`, `no`, or the thing found. A split is never decided by a step that comes after it.
+- `question` is a question the step can answer from what it found, and each `When` is one answer: `yes`, `no` or the thing found. A split is never decided by a step that comes after it.
 - `lane` names a responsibility or a system, never a person; where the company has a seat for it, the seat's name exactly.
 - `## Data` gives a step that changes a data object two rows, one that `reads` and one that `writes`; a step that creates one takes the second only.
 - The page describes what the business does. A retry, a queue and what an engine does on failure are not steps.

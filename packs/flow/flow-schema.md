@@ -27,7 +27,7 @@ A flow is one participant's process from what starts it to what ends it, and own
 | --- | --- | --- |
 | `# [Flow]` | Yes | The canonical name of the flow, as the people in it name the process |
 | `> [What it does]` | Yes | One-paragraph statement of what starts the flow and what it has reached when it ends |
-| `## Realizes` | No | Table. The phase or process this flow is the inside of; its columns are declared below. |
+| `## Realizes` | No | Table. The phase or process this flow is the inside of, in one row at most; its columns are declared below. |
 | `## References` | No | Table. What a reader can open to learn more about the flow; its columns are declared below. |
 
 `## Realizes` is a table with these columns:
@@ -47,7 +47,7 @@ A flow is one participant's process from what starts it to what ends it, and own
 
 ## Purpose
 
-A flow answers “what happens, in which order, and who does it?” for whoever does the work, hands it to someone new or asks where it stalls. It is the operational level under core's process: the process says what the phases are and what each must deliver, and a flow says how one phase runs, how the whole process runs end to end, or how a short process runs that core has no page for. A flow with no steps yet is a participant whose inside nobody has written, which other flows may still send messages to.
+A flow answers “what happens, in which order and who does it?” for whoever does the work, hands it to someone new or asks where it stalls. It is the operational level under core's process: the process says what the phases are and what each must deliver, and a flow says how one phase runs, how the whole process runs end to end or how a short process runs that core has no page for. A flow with no steps yet is a participant whose inside nobody has written, which other flows may still send messages to.
 
 ## Writing rules
 
