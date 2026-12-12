@@ -314,6 +314,26 @@ export declare function parseSchemas(files: Files, { sub }?: {
  */
 export declare function ownerTypesOf(schemas: Files): Map<string, string>;
 /**
+ * @param {string} schemaText
+ * @param {string} ownedType
+ * @returns {{ section: string, column: string, required: boolean } | null}
+ */
+export declare function listingOf(schemaText: string, ownedType: string): {
+    section: string;
+    column: string;
+    required: boolean;
+} | null;
+/**
+ * @param {Files} schemas
+ * @returns {Map<string, { owned: string, section: string | null, column: string | null, required: boolean }[]>}
+ */
+export declare function listingsOf(schemas: Files): Map<string, {
+    owned: string;
+    section: string | null;
+    column: string | null;
+    required: boolean;
+}[]>;
+/**
  * @template {RowEntity} E
  * @param {E[]} entities
  * @param {Files} schemas

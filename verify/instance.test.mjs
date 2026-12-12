@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseInstance, parseSchemas, declarationOf, constraintsOf, CORE_LABEL, ownerTypesOf, rowScope, resolveRow } from "../lib/instance.mjs";
+import { parseInstance, parseSchemas, declarationOf, constraintsOf, CORE_LABEL, ownerTypesOf, listingOf, listingsOf, rowScope, resolveRow } from "../lib/instance.mjs";
 import { exampleSchemas } from "./example.mjs";
 
 const valid = new Map([
@@ -1408,3 +1408,23 @@ test("a tag-shaped heading the instance never declares as translated stays a sec
   assert.ok(!("translations" in skill));
 });
 
+
+test("an owner must hold what a required table of its schema lists, and nothing else", () => {
+  const all = listingsOf(exampleSchemas());
+  assert.deepEqual(all.get("process"), [
+    { owned: "phase", section: "Phases", column: "Phase", required: true },
+    { owned: "track", section: "Tracks", column: "Track", required: true },
+  ]);
+  assert.deepEqual(all.get("profile"), [{ owned: "experience", section: null, column: null, required: false }]);
+  assert.deepEqual(all.get("flow"), [
+    { owned: "flow-data-object", section: null, column: null, required: false },
+    { owned: "step", section: null, column: null, required: false },
+  ]);
+  assert.equal(all.has("seat"), false);
+});
+
+test("a listing in a section that is not required is listed and not required", () => {
+  const schema = fs.readFileSync(new URL("../core/process-schema.md", import.meta.url), "utf8").replace("| `## Phases` | Yes |", "| `## Phases` | No |");
+  assert.deepEqual(listingOf(schema, "phase"), { section: "Phases", column: "Phase", required: false });
+  assert.equal(listingOf(schema, "seat"), null);
+});
