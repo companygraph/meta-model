@@ -166,15 +166,15 @@ test("a kind no step names fails once, as vocabulary nobody uses", () => {
 });
 
 test("a flow whose steps name no start fails once on the flow, and no step is reported unreached", () => {
-  const f = failures(tree(edit(step("cook-an-order", "order-announced"), "kind: Message start", "kind: Task")));
-  assert.equal(only(f, "cook-an-order.md", "no start").length, 1, f.join("\n"));
-  assert.equal(only(f, "is reached from no start").length, 0);
+  const f = failures(tree(edit(step("run-an-evening", "doors-opened"), "kind: Start", "kind: Task")));
+  assert.equal(only(f, "run-an-evening.md", "no start").length, 1, f.join("\n"));
+  assert.equal(f.length, 1);
 });
 
 test("a flow whose steps name no end fails once on the flow", () => {
   const f = failures(tree(edit(step("run-an-evening", "doors-closed"), "kind: End", "kind: Task")));
   assert.equal(only(f, "run-an-evening.md", "no end").length, 1, f.join("\n"));
-  assert.equal(only(f, "reaches no end").length, 0);
+  assert.equal(f.length, 1);
 });
 
 test("a step no path reaches from a start fails, naming the step", () => {
@@ -182,13 +182,15 @@ test("a step no path reaches from a start fails, naming the step", () => {
   assert.equal(only(f, "offer-a-free-table.md", "is reached from no start").length, 1, f.join("\n"));
 });
 
-test("two steps that lead only to each other each reach no end, once", () => {
+test("two steps that lead only to each other each reach no end, once, and the join they left has one step leading in", () => {
   const f = failures(tree((m) => {
     edit(step("seat-a-party", "hand-out-the-menus"), "| Party seated |", "| Offer a free table |")(m);
     edit(step("seat-a-party", "offer-a-free-table"), "| Show the party to the table |", "| Hand out the menus |")(m);
     return m;
   }));
   assert.equal(only(f, "reaches no end").length, 2, f.join("\n"));
+  assert.equal(only(f, "party-seated.md", "`join`").length, 1);
+  assert.equal(f.length, 3);
 });
 
 test("a kind that names nothing is R4's alone, and the flow's path waits on it", () => {
@@ -315,12 +317,13 @@ test("a message whose step is misspelled is R4's alone", () => {
 
 test("a data object no step of its flow reads or writes fails once", () => {
   const f = failures(tree(edit(step("seat-a-party", "check-the-booking"), "\n## Data\n\n| Data object | Access |\n| --- | --- |\n| Booking list | reads |\n", "")));
-  assert.equal(only(f, "booking-list.md", "gathers at least 1").length, 1, f.join("\n"));
+  assert.equal(only(f, "booking-list.md", "is named by at least 1", "name it from one or remove it").length, 1, f.join("\n"));
+  assert.equal(f.length, 1);
 });
 
 test("a data object of one flow is not counted for a step of another that names its like", () => {
   const f = failures(tree((m) => m.set(`${F}/cook-an-order/flow-data-objects/seated-party.md`, m.get(`${F}/seat-a-party/flow-data-objects/seated-party.md`))));
-  assert.equal(only(f, "cook-an-order/flow-data-objects/seated-party.md", "gathers at least 1").length, 1, f.join("\n"));
+  assert.equal(only(f, "cook-an-order/flow-data-objects/seated-party.md", "is named by at least 1").length, 1, f.join("\n"));
 });
 
 test("a data object in a flow with no steps is held to nothing", () => {
@@ -355,4 +358,117 @@ test("a deliverable of the phase that no step writes fails on the flow, whether 
 test("a flow that realizes a whole process is held to neither", () => {
   const f = failures(tree(edit(step("run-an-evening", "seating"), "kind: Call", "kind: Call\nlane: Dishwasher")));
   assert.deepEqual(f, []);
+});
+
+test("a data object nobody names is told so in its own words, not as vocabulary", () => {
+  const f = failures(tree(edit(step("seat-a-party", "check-the-booking"), "\n## Data\n\n| Data object | Access |\n| --- | --- |\n| Booking list | reads |\n", "")));
+  assert.equal(only(f, "booking-list.md", "0 step pages of its flow name it").length, 1, f.join("\n"));
+  assert.equal(only(f, "vocabulary").length, 0);
+});
+
+test("a flow with no steps that realizes a phase is held to neither its seats nor its deliverables", () => {
+  const f = failures(tree((m) => {
+    m.set(`${F}/seat-a-large-party/seat-a-large-party.md`, flow({
+      h1: "Seat a large party", tagline: "A party too large for one table arrives; nobody has written its inside.", realizes: [["phase", "Seating", "Service"]],
+    }));
+    m.set(...nothingYet(`${F}/seat-a-large-party/steps/README.md`));
+    m.set(...nothingYet(`${F}/seat-a-large-party/flow-data-objects/README.md`));
+    return m;
+  }));
+  assert.deepEqual(f, []);
+});
+
+const DISHES = step("cook-an-order", "dishes-served"), OFF = "| Type | Entity | Flow |", SENDS = "\n## Sends\n\n| Type | Entity | Owner |\n| --- | --- | --- |\n| flow | Supplier | |\n";
+
+test("a message end whose Sends table is off the schema's header is the column check's alone", () => {
+  const f = failures(tree((m) => m.set(DISHES, `${m.get(DISHES).replace("message-to: Guest\n", "")}${SENDS.replace("| Type | Entity | Owner |", OFF)}`)));
+  assert.equal(f.length, 1, f.join("\n"));
+  assert.ok(f[0].includes("Type|Entity|Flow"), f[0]);
+});
+
+test("a Sends table off the schema's header is the column check's alone, and the step it meant to reach waits on it", () => {
+  const f = failures(tree(edit(TELL, "| Type | Entity | Owner |", OFF)));
+  assert.equal(f.length, 1, f.join("\n"));
+  assert.ok(f[0].includes("Type|Entity|Flow"), f[0]);
+});
+
+test("a Data table off the schema's header is the column check's alone, and the flow's data objects wait on it", () => {
+  const f = failures(tree(edit(step("seat-a-party", "check-the-booking"), "| Data object | Access |", "| Object | Access |")));
+  assert.equal(f.length, 1, f.join("\n"));
+  assert.ok(f[0].includes("Object|Access"), f[0]);
+});
+
+test("a misspelled data object is R4's alone, and the flow's data objects wait on it", () => {
+  const f = failures(tree(edit(step("seat-a-party", "check-the-booking"), "| Booking list | reads |", "| Booking lst | reads |")));
+  assert.equal(f.length, 1, f.join("\n"));
+  assert.ok(f[0].includes("(R4)"), f[0]);
+});
+
+const WASH = ["Service ended", "Clear the tables", "Wash the dishes", "Dry the dishes", "Put them away", "Kitchen clean"];
+const washUp = (m) => {
+  m.set(`${F}/wash-up/wash-up.md`, flow({ h1: "Wash up", tagline: "The last guest leaves, and the flow ends when the kitchen is clean." }));
+  m.set(...nothingYet(`${F}/wash-up/flow-data-objects/README.md`));
+  for (const [path, text] of steps("wash-up", WASH.map((h1, i) => ({
+    h1, tagline: `${h1}.`, kind: i === 0 ? "Start" : i === WASH.length - 1 ? "End" : "Task", lane: i === 0 || i === WASH.length - 1 ? "" : "Dishwasher",
+    leadsTo: i < WASH.length - 1 ? [WASH[i + 1]] : [],
+  })))) m.set(path, text);
+  return m;
+};
+
+test("a step that lost its Leads to reaches no end alone, and only the step after it is reached from no start", () => {
+  assert.deepEqual(failures(tree(washUp)), []);
+  const f = failures(tree((m) => edit(step("wash-up", "wash-the-dishes"), "\n## Leads to\n\n| Step | When |\n| --- | --- |\n| Dry the dishes | |\n", "\n")(washUp(m))));
+  assert.equal(only(f, "wash-the-dishes.md", "reaches no end").length, 1, f.join("\n"));
+  assert.equal(only(f, "dry-the-dishes.md", "is reached from no start").length, 1, f.join("\n"));
+  assert.equal(f.length, 2);
+});
+
+test("a step with answers and neither a question nor a split fails once", () => {
+  const f = failures(tree(edit(CHECK, "question: Booking found?\n", "")));
+  assert.equal(only(f, "check-the-booking.md", "neither").length, 1, f.join("\n"));
+  assert.equal(f.length, 1);
+});
+
+test("two rows naming one start fail once", () => {
+  const f = failures(tree((m) => {
+    edit(step("cook-an-order", "cook-the-dishes"), "lane: Cook", "lane: Cook\nsplit: parallel")(m);
+    edit(step("cook-an-order", "cook-the-dishes"), "| Dishes served | |", "| Dishes served | |\n| Order announced | |\n| Order announced | |")(m);
+    return m;
+  }));
+  assert.equal(only(f, "cook-the-dishes.md", "Order announced", "nothing leads to a start").length, 1, f.join("\n"));
+  assert.equal(f.length, 1);
+});
+
+test("a seat named twice in executed-by that is no step's lane fails once", () => {
+  const f = failures(tree(edit(SEATING, "executed-by:\n  - Host", "executed-by:\n  - Host\n  - Cook\n  - Cook")));
+  assert.equal(only(f, "seat-a-party.md", "Cook", "executed-by").length, 1, f.join("\n"));
+  assert.equal(f.length, 1);
+});
+
+test("a step that leads to itself does not count toward its own join", () => {
+  const f = failures(tree((m) => {
+    edit(step("cook-an-order", "cook-the-dishes"), "lane: Cook", "lane: Cook\njoin: parallel\nquestion: Done?")(m);
+    edit(step("cook-an-order", "cook-the-dishes"), "| Dishes served | |", "| Dishes served | yes |\n| Cook the dishes | no |")(m);
+    return m;
+  }));
+  assert.equal(only(f, "cook-the-dishes.md", "`join`", "1 step leads to it").length, 1, f.join("\n"));
+  assert.equal(f.length, 1);
+});
+
+test("a join that nothing leads to says so in the plural", () => {
+  const f = failures(tree(edit(step("run-an-evening", "doors-opened"), "kind: Start", "kind: Start\njoin: parallel")));
+  assert.equal(only(f, "doors-opened.md", "0 steps lead to it").length, 1, f.join("\n"));
+  assert.equal(f.length, 1);
+});
+
+test("two rows naming one step count as one step led to", () => {
+  const f = failures(tree(edit(step("cook-an-order", "cook-the-dishes"), "| Dishes served | |", "| Dishes served | |\n| Dishes served | |")));
+  assert.equal(only(f, "cook-the-dishes.md", "leads to 1 step and says neither").length, 1, f.join("\n"));
+  assert.equal(f.length, 1);
+});
+
+test("Sends on a step that may not send fails once", () => {
+  const f = failures(tree((m) => m.set(step("run-an-evening", "doors-opened"), `${m.get(step("run-an-evening", "doors-opened"))}${SENDS}`)));
+  assert.equal(only(f, "doors-opened.md", '"## Sends"', "stands only on").length, 1, f.join("\n"));
+  assert.equal(f.length, 1);
 });
