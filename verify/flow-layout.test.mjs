@@ -5,7 +5,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { flowGraphOf, flowLayoutOf } from "../lib/flow.mjs";
-import { F, dataObject, edit, exampleGraph, failures, flow as flowPage, flowsUnderTest, graphOf, step, steps, tree } from "./flow-fixture.mjs";
+import { F, K, dataObject, edit, exampleGraph, failures, flow as flowPage, flowsUnderTest, graphOf, kind, step, steps, tree } from "./flow-fixture.mjs";
 import { violationsOf } from "./flow-invariants.mjs";
 
 const graph = exampleGraph();
@@ -481,6 +481,43 @@ test("a task with fourteen messages to and from one party takes every one within
   assert.equal(l.labels.filter((x) => x.of.startsWith("Message_")).length, 14);
 });
 
+test("two messages from one party into one step are two lines", () => {
+  // A flow of seed 45024 shrunk to the eight messages that broke it: six reach Do part 01, four of
+  // them from one party, two reach Work arrived. In the room above the first party one message's
+  // way down stood on another's way up, which no order of more than seven tracks may do.
+  const g = drawn({
+    lanes: ["Warehouse", "Expert", "Desk"],
+    nodes: [["arrived", "message-start-event", "Warehouse", "Work arrived"], ["p1", "message-catch-event", "Expert", "Do part 01"], ["m2", "exclusive-gateway", "Expert", null],
+      ["p2", "message-catch-event", "Expert", "Do part 02"], ["p3", "message-catch-event", "Desk", "Do part 03"], ["j3", "parallel-gateway", "Desk", null], ["done", "end-event", "Expert", "Work done"]],
+    flows: [["arrived", "p1"], ["p1", "m2"], ["m2", "p2"], ["p2", "p3"], ["p3", "j3"], ["j3", "done"], ["j3", "m2"]],
+    parties: [["Party_back", "Work in the back office"], ["Party_branch", "Work of the regional branch"], ["Party_fifth", "Work of the fifth desk"]].map(([key, name]) => ({ key, name, id: key })),
+    messages: [["Party_back", "arrived"], ["Party_branch", "arrived"], ["Party_back", "p1"], ["Party_back", "p1"], ["Party_back", "p1"], ["Party_back", "p1"], ["Party_branch", "p1"], ["Party_fifth", "p1"]]
+      .map(([from, to], i) => ({ key: `Message_${i}`, from, to, name: null })),
+  });
+  assert.deepEqual(violationsOf(g, flowLayoutOf(g)), []);
+});
+
+test("a flow with sixty messages to and from twelve parties is laid out in well under a second", () => {
+  // Every message claims a track in the room above the first party, so that room holds sixty; its
+  // order is found move by move, each counted by what it changes. This takes a few milliseconds;
+  // the bound is generous, so a slow machine does not fail it.
+  const nodes = ["s", "a", "b", "c", "d", "e"];
+  const g = drawn({
+    lanes: ["Front", "Back"],
+    nodes: [["s", "message-start-event", "Front", "Order received"], ["a", "task", "Front", "Take the order"], ["b", "message-catch-event", "Back", "Answer heard"],
+      ["c", "task", "Back", "Check the order"], ["d", "message-catch-event", "Front", "Payment heard"], ["e", "end-event", "Front", "Order done"]],
+    flows: [["s", "a"], ["a", "b"], ["b", "c"], ["c", "d"], ["d", "e"]],
+    parties: Array.from({ length: 12 }, (_, i) => ({ key: `Party_${i}`, name: `Party ${i}`, id: null })),
+    messages: Array.from({ length: 60 }, (_, i) => {
+      const node = /** @type {string} */ (nodes[(i * 7) % nodes.length]), party = `Party_${(i * 5) % 12}`;
+      return node === "a" || node === "c" ? { key: `Message_${i}`, from: node, to: party, name: `message ${i}` } : { key: `Message_${i}`, from: party, to: node, name: null };
+    }),
+  });
+  const started = performance.now(), l = flowLayoutOf(g), took = performance.now() - started;
+  assert.deepEqual(violationsOf(g, l), []);
+  assert.ok(took < 1000, `${Math.round(took)} ms`);
+});
+
 // A flow of the restaurant's tree written anew: its page, its data objects and its steps, under
 // a folder named from its name.
 const written = (name, pages, objects = []) => (m) => {
@@ -531,17 +568,23 @@ const numbers = (seed) => {
 // parallel split; some have a second start that joins the path halfway, some steps read and write
 // data and some send to a customer. The rich ones run to thirty steps in five lanes, with a second
 // start that may catch a message from an outside party, a step that sends to another flow, a
-// step that reads and writes one object, and an object named by one long word. Each flow is
-// named `Work <seed>-<k>`, and the same seed gives the same flows in the same order.
-const randomFlows = (seed, count, rich) => {
+// step that reads and writes one object, and an object named by one long word. Those with many
+// parties are rich and more: some steps catch a message, and tasks send to steps that catch in
+// the flows before them, so a step can hear from several parties at once. Each flow is named
+// `Work <seed>-<k>`, and the same seed gives the same flows in the same order.
+/** @param {number} seed @param {number} count @param {"plain" | "rich" | "parties"} mode */
+const randomFlows = (seed, count, mode) => {
+  const rich = mode !== "plain", parties = mode === "parties";
   const random = numbers(seed), below = (n) => Math.floor(random() * n);
   const LANES = ["Desk", "Expert", "Finance", "Warehouse", "Legal"].slice(0, rich ? 5 : 4);
   const OBJECTS = ["Order", "Invoice", "Delivery note", "Specificationsdocument"].slice(0, rich ? 4 : 3);
-  return Array.from({ length: count }, (_, k) => {
+  const flows = Array.from({ length: count }, (_, k) => {
     const n = 5 + below(rich ? 26 : 14), lanes = LANES.slice(0, 1 + below(LANES.length)), objects = new Set(), second = random() < 0.3 ? 2 + below(n - 3) : 0;
     const stepName = (i) => (i === 0 ? "Work arrived" : i === n - 1 ? "Work done" : i === n ? "More work arrived" : `Do part ${String(i).padStart(2, "0")}`);
     const pages = Array.from({ length: n }, (_, i) => {
       const p = { h1: stepName(i), tagline: "A part of the work.", kind: i === 0 ? "Start" : i === n - 1 ? "End" : "Task", lane: lanes[below(lanes.length)] };
+      if (parties && i === 0 && random() < 0.5) p.kind = "Message start";
+      if (parties && i > 0 && i < n - 1 && random() < 0.2) p.kind = "Message catch";
       if (i === n - 1) return p;
       const targets = new Set([i + 1]);
       if (i > 0 && random() < 0.6) for (let j = 1 + below(2); j > 0; j--) targets.add(random() < 0.3 && i > 2 ? 1 + below(i - 1) : Math.min(n - 1, i + 2 + below(4)));
@@ -555,8 +598,10 @@ const randomFlows = (seed, count, rich) => {
         p.data = named.map((o) => [o, random() < 0.5 ? "reads" : "writes"]);
         if (rich && random() < 0.3) p.data.push([named[0], p.data[0][1] === "reads" ? "writes" : "reads"]);
       }
-      if (i > 0 && random() < 0.1) p.messageTo = "Customer";
-      if (rich && i > 0 && random() < 0.05) p.sends = [["step", "Order announced", "Cook an order"]];
+      const sends = !parties || p.kind === "Task";
+      if (i > 0 && random() < 0.1 && sends) p.messageTo = "Customer";
+      if (rich && i > 0 && random() < 0.05 && sends) p.sends = [["step", "Order announced", "Cook an order"]];
+      if (parties && k > 0 && sends && random() < 0.4) p.sends = [...(p.sends ?? []), ...Array.from({ length: 1 + below(3) }, () => ({ flow: below(k), pick: below(1000) }))];
       return p;
     });
     if (second) {
@@ -566,17 +611,33 @@ const randomFlows = (seed, count, rich) => {
     }
     return { name: `Work ${seed}-${String(k).padStart(3, "0")}`, pages, objects: [...objects] };
   });
+  // A send to a flow before names one of its steps that catch, and a step that catches what no
+  // flow of the batch sends hears from an outside party.
+  const heard = new Set();
+  for (const f of flows) for (const p of f.pages) if (p.sends) p.sends = p.sends.map((x) => {
+    if (Array.isArray(x)) return x;
+    const o = /** @type {(typeof flows)[number]} */ (flows[x.flow]), catching = o.pages.filter((q) => q.kind === "Message catch" || q.kind === "Message start");
+    const step = (catching.length ? catching[x.pick % catching.length] : o.pages[x.pick % o.pages.length]).h1;
+    heard.add(`${o.name}\u0000${step}`);
+    return ["step", step, o.name];
+  });
+  for (const f of flows) for (const p of f.pages)
+    if ((p.kind === "Message catch" || p.kind === "Message start") && !p.messageFrom && !heard.has(`${f.name}\u0000${p.h1}`)) p.messageFrom = p.h1.length % 2 ? "Customer" : "Bank";
+  return flows;
 };
 
 test("random flows the pack's checks pass are drawn with every invariant held, whatever order the graph is in", () => {
-  // Several seeds, plain and rich, written into one tree, which the checks read once; every flow
-  // they pass is laid out and held to the invariants, and read again from the graph in another
-  // order. Seeds 5 and 6 hold two starts that cross to neighboring columns, which once drew two
-  // flows as one line; the five rich flows of seed 1 carry three to five messages each, to and
-  // from parties in more than one room below the pool.
-  const RUNS = [[5, 69, false], [6, 56, false], [1003, 8, true], [1, 5, true]];
-  const flows = RUNS.flatMap(([seed, count, rich]) => randomFlows(seed, count, rich));
-  const files = tree((m) => { for (const f of flows) written(f.name, f.pages, f.objects)(m); return m; });
+  // Several seeds, plain, rich and with many parties, written into one tree, which the checks
+  // read once; every flow they pass is laid out and held to the invariants, and read again from
+  // the graph in another order. A run is drawn whole and only its flows from the given one on are
+  // written, since the checks cost most of the time. Seeds 5 and 6 end in two starts that cross to
+  // neighboring columns, Work 5-068 and Work 6-055, which once drew two flows as one line; the
+  // five rich flows of seed 1 carry three to five messages each, to and from parties in more than
+  // one room below the pool; in the eight flows of seed 10 the first hears from the seven after
+  // it, two messages from one party at one step, which once drew two messages as one line.
+  const RUNS = [[5, 69, "plain", 49], [6, 56, "plain", 36], [1003, 8, "rich", 0], [1, 5, "rich", 0], [10, 8, "parties", 0]];
+  const flows = RUNS.flatMap(([seed, count, mode, from]) => randomFlows(seed, count, mode).slice(from));
+  const files = tree((m) => { m.set(`${K}/message-catch.md`, kind("Message catch", "message-catch-event")); for (const f of flows) written(f.name, f.pages, f.objects)(m); return m; });
   const failing = new Set(failures(files).map((f) => f.match(/^model\/flows\/(work-\d+-\d+)\//)?.[1] ?? f));
   const { graph } = graphOf(files);
   const random = numbers(7), below = (n) => Math.floor(random() * n);
