@@ -72,7 +72,7 @@ A step is one thing on the path of a flow, a task, an event or a call to another
 
 ## Purpose
 
-A step answers “what is done here, by whom and what comes next?” It is a page and not a row because the step before it has to name it, and only an entity can be named (R2, R3); a gateway has no page, since an exclusive split is the `question` on the step before it and the `When` of each row leaving it, a parallel split is `split`, a parallel join is `join` on the step the paths meet at and a step that several steps lead to without `join` is where alternative paths come together again. A message between two flows is a row of `## Sends` on the step that sends it, and the receiving step writes nothing. BPMN and Business Process Model and Notation are either registered trademarks or trademarks of Object Management Group, Inc. in the United States and/or other countries.
+A step answers “what is done here, by whom and what comes next?” It is a page and not a row because the step before it has to name it, and only an entity can be named (R2, R3); a gateway has no page, since an exclusive split is the `question` on the step before it and the `When` of each row leaving it, a parallel split is `split` and a parallel join is `join` on the step the paths meet at; a step that several steps lead to without `join` is where alternative paths come together again. A message between two flows is a row of `## Sends` on the step that sends it, and the receiving step writes nothing. BPMN and Business Process Model and Notation are either registered trademarks or trademarks of Object Management Group, Inc. in the United States and/or other countries.
 
 ## Writing rules
 

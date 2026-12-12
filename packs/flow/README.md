@@ -17,6 +17,8 @@ The pack names core's `phase`, `process`, `feature`, `seat` and `concept`, and n
 
 ## Sources
 
+The elements and what each means come from the specification. How a flow is written so that people can read it comes from Jakob Freund and Bernd Rücker's book *Real-Life BPMN* and from the two best-practice pages their company publishes.
+
 | What | URL |
 | --- | --- |
 | Object Management Group, the BPMN 2.0.2 specification | https://www.omg.org/spec/BPMN/2.0.2/ |
@@ -29,7 +31,7 @@ The Object Management Group's usage guidelines for its marks allow one without p
 
 The specification's license grants the use of the specification to create and distribute software and special purpose specifications based upon it, and asks that the specification itself be neither modified nor copied or posted on a network. So the pack names the elements in its own words, reproduces no part of the specification and none of its figures, bundles none of its schema files, and links to the specification where the Object Management Group publishes it.
 
-Every flow written in the pack corresponds to one valid BPMN 2.0 process within the elements the mapping lists. The pack says it is based on the BPMN 2.0 specification and claims nothing more: the license and the specification's conformance clause keep any stronger claim for software that fully matches the applicable compliance points, a tool may claim a conformance sub-class only where it supports every element of it, and one that draws diagrams uses the specification's shapes. The pack takes less than the smallest sub-class and draws nothing.
+The pack is written so that each flow corresponds to one BPMN 2.0 process within the elements the mapping lists. Its checks hold the structure of a flow, a start and an end, a path between them, a question on every split and a step that receives every message; they do not hold every rule of the specification, so the pack does not say that a file made from a flow is valid. The pack says it is based on the BPMN 2.0 specification and claims nothing more: the license and the specification's conformance clause keep any stronger claim for software that fully matches the applicable compliance points, a tool may claim a conformance sub-class only where it supports every element of it, and one that draws diagrams uses the specification's shapes. The pack takes less than the smallest sub-class and draws nothing.
 
 BPMN and Business Process Model and Notation are either registered trademarks or trademarks of Object Management Group, Inc. in the United States and/or other countries.
 
