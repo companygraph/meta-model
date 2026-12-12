@@ -14,6 +14,7 @@
 //   companygraph obsidian [<vault>] [--release <tag>] [--from <dir>] [--plugins | --no-plugins] [--force] [--open]
 //   companygraph commits [<folder>] (--range <a>..<b> | --message <file>)
 //   companygraph seats [<folder>] [--since <date>] [--json]
+//   companygraph flow [<folder>] [--name <flow>] [--out <file>]
 //   companygraph id
 //   companygraph ids [<folder>] (--backfill | --range <a>..<b>)   — an instance's pages, or core's schemas
 //
@@ -24,7 +25,7 @@
 // `bin/check-instance.mjs` keeps its own path, because the reusable workflow and every
 // instance's CI call it there; `check` is a second door to the same code.
 import { createInterface } from "node:readline/promises";
-import { readdirSync, readFileSync, existsSync, mkdirSync, rmSync, rmdirSync, statSync, chmodSync, realpathSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, rmdirSync, statSync, chmodSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -40,6 +41,7 @@ import { filesUnder, gitTop, isInstance, readInstance, logOf, pendingOf, familyO
 import { isInstancesOwn, stillNamingRoles } from "../lib/seat-migration.mjs";
 import { SEATS_SINCE, governingOf, judgeCommit, tally, renderReport } from "../lib/seats.mjs";
 import { uuidv7 } from "../lib/ids.mjs";
+import { FlowError, flowFileOf, flowGraphOf, flowLayoutOf } from "../lib/flow.mjs";
 import { idChangesOf, keptChangesOf, labelChangesOf, PACKS, typeOfPath, vocabularyOf } from "../lib/checks.mjs";
 /** @import { CommunityPlugin } from "../lib/obsidian.mjs" */
 /** @import { Governing } from "../lib/seats.mjs" */
@@ -62,7 +64,7 @@ import { idChangesOf, keptChangesOf, labelChangesOf, PACKS, typeOfPath, vocabula
  *   here?: boolean; force?: boolean; "dry-run"?: boolean; plugins?: boolean; "no-plugins"?: boolean;
  *   open?: boolean; json?: boolean; "no-hook"?: boolean; backfill?: boolean; fix?: boolean;
  *   agent?: string; name?: string; core?: string; schemas?: string; folders?: string; pack?: string; release?: string; gate?: string;
- *   from?: string; range?: string; message?: string; since?: string; consent?: string;
+ *   from?: string; range?: string; message?: string; since?: string; consent?: string; out?: string;
  * }} Flags
  */
 
@@ -82,6 +84,7 @@ const USAGE = `companygraph [<command>]
   obsidian [<vault>]  make a vault of an instance: the plugins, the graph, the panes, and Obsidian itself
   commits [<folder>]  refuse (exit 3) a commit whose seat the phase in its trailers does not list
   seats [<folder>]    the history by seat: the family's where conventions lists one, else this repository's
+  flow [<folder>]     write one flow of an instance as a BPMN 2.0 file, or list its flows
   id                  print a fresh id, a UUID version 7
   ids [<folder>]      give every page an id from its first commit, or refuse (exit 3) under a pattern, or a range that changed an id, rewrote or removed a decision, or moved or reused a label
 
@@ -93,6 +96,7 @@ obsidian: --release <tag>  --from <dir>  --plugins  --no-plugins  --force  --ope
 commits: --range <a>..<b>  --message <file>
 seats: --since <date>  --json
 ids: --backfill  --range <a>..<b>
+flow: --name <flow>  --out <file>
 form: --fix
 judge: --consent <digest>
 `;
@@ -1337,6 +1341,52 @@ function seats(argv) {
   return 0;
 }
 
+// An instance's flows, listed with the number of steps each has, or one flow written as a BPMN 2.0
+// file to the terminal or to `--out`. The writer draws what the pages say, so a flow that fails a
+// check of the pack is still written; it refuses only what it cannot read, which is said as it says it.
+/**
+ * @param {string[]} argv
+ * @returns {number}
+ */
+function flow(argv) {
+  const given = flags(argv, "flow");
+  const root = given._[0] ?? ".";
+  if (given.out && !given.name) { console.error("✗ --out writes one flow's file, so it needs --name <flow>"); return 1; }
+  const read = manifestSaid(root);
+  if (!read) return 1;
+  if (!read.manifest || !isInstance(root)) { console.error(`✗ ${shown(root)} is not an instance: it has no .companygraph/manifest.json beside a model/ folder`); return 1; }
+  if (!(read.manifest.packs ?? []).includes("flow")) { console.error(`✗ ${shown(root)} takes no flow pack; "companygraph upgrade --pack flow" adds it`); return 1; }
+  const graph = readInstance(root);
+  const flows = graph.entities.filter((e) => e.type === "flow").sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  if (!given.name) {
+    if (!flows.length) { console.log(`${shown(root)} holds no flows`); return 0; }
+    for (const f of flows) {
+      const steps = graph.entities.filter((e) => e.type === "step" && e.owner === f.id).length;
+      console.log(`${f.name}  ${steps} ${steps === 1 ? "step" : "steps"}`);
+    }
+    return 0;
+  }
+  const chosen = flows.find((f) => f.name === given.name);
+  if (!chosen) {
+    console.error(`✗ ${given.name} is no flow of this instance; ${flows.length ? `its flows are: ${flows.map((f) => f.name).join(", ")}` : "it holds none"}`);
+    return 1;
+  }
+  let file;
+  try {
+    const flowGraph = flowGraphOf(graph, chosen.id);
+    file = flowFileOf(flowGraph, flowLayoutOf(flowGraph));
+  } catch (error) {
+    if (!(error instanceof FlowError)) throw error;
+    console.error(`✗ ${error.message}`);
+    return 1;
+  }
+  if (given.out) {
+    writeFileSync(given.out, file);
+    console.log(`${good("✓")} ${chosen.name} written to ${shown(given.out)}`);
+  } else process.stdout.write(file);
+  return 0;
+}
+
 // R18. `--backfill` gives every page without an id one stamped with its first commit and writes
 // model/identifier.md where there is none; `--range` fails a change to an id on the default
 // branch and, on an instance, a decision rewritten or deleted and a label moved or used again,
@@ -1623,6 +1673,7 @@ try {
   else if (command === "seats") process.exitCode = seats(rest);
   else if (command === "id") console.log(uuidv7());
   else if (command === "ids") process.exitCode = ids(rest);
+  else if (command === "flow") process.exitCode = flow(rest);
   // The menu is for a person at a terminal; a bare run anywhere else, a pipe or a CI step, prints
   // what the tooling can do, as it always did. `menu` asks for it by name, which is how the menu
   // is tested with its answers piped in.
