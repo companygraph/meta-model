@@ -72,10 +72,13 @@ test("the path that comes back is marked and runs above its row", () => {
 
 test("a message from a step in an upper lane to a party below passes no box", () => {
   // Tell the kitchen moves up into Host and Hand out the menus down into Table tablet, so the
-  // message's step has a lane below it and the message turns round what stands there.
+  // message's step has a lane below it and the message turns round what stands there. Hand out
+  // the menus reads the seated party, so its reference stands above it and it keeps its own
+  // column rather than standing under the split.
   const { graph: restaurant } = graphOf(tree((m) => {
     edit(step("seat-a-party", "tell-the-kitchen"), "lane: Table tablet", "lane: Host")(m);
     edit(step("seat-a-party", "hand-out-the-menus"), "lane: Host", "lane: Table tablet")(m);
+    edit(step("seat-a-party", "hand-out-the-menus"), "| Party seated | |", "| Party seated | |\n\n## Data\n\n| Data object | Access |\n| --- | --- |\n| Seated party | reads |")(m);
     return m;
   }));
   const g = flowGraphOf(restaurant, restaurant.entities.find((e) => e.type === "flow" && e.name === "Seat a party").id), l = flowLayoutOf(g);
@@ -707,4 +710,119 @@ test("a flow turned out of a merge leaves by no side a flow comes in by, and the
   const m = l.nodes.find((n) => n.key === "m"), top = [m.x + m.w / 2, m.y];
   assert.deepEqual(l.lines.find((x) => x.key === "Sequence_a_m").points.at(-1), top);
   assert.notDeepEqual(l.lines.find((x) => x.key === "Sequence_m_v").points[0], top);
+});
+
+// The centre across of a node's box, and the nodes of one lane.
+const centreOf = (l, key) => { const b = l.nodes.find((n) => n.key === key); return b.x + b.w / 2; };
+
+test("a step whose only way in comes from another lane stands over or under that node, and the flow runs straight between them", () => {
+  // In Build a change both answers of Change accepted? climb into the Backend Engineer lane, so
+  // both could stand over the split; the first in the graph's order does, Write the draft page,
+  // and Fix the findings takes the next column. The lane keeps one row, the path back crosses no
+  // second row, and the picture is a column narrower and a row lower than before (1414 × 1060).
+  const g = flowGraphOf(graph, idOf("flow", "Build a change")), l = flowLayoutOf(g);
+  assert.deepEqual(violationsOf(g, l), []);
+  const key = (name) => g.nodes.find((n) => n.name === name).key, box = (name) => l.nodes.find((n) => n.key === key(name));
+  const split = box("Change accepted?"), draft = box("Write the draft page"), fix = box("Fix the findings");
+  assert.equal(centreOf(l, key("Write the draft page")), centreOf(l, key("Change accepted?")));
+  assert.ok(draft.y + draft.h < split.y);
+  const yes = l.lines.find((x) => x.from === key("Change accepted?") && x.to === key("Write the draft page"));
+  assert.deepEqual(yes.points, [[split.x + split.w / 2, split.y], [draft.x + draft.w / 2, draft.y + draft.h]]);
+  assert.ok(fix.x > split.x + split.w);
+  const engineer = g.lanes[0].key;
+  assert.equal(new Set(g.nodes.filter((n) => n.lane === engineer && n.kind === "step").map((n) => l.nodes.find((b) => b.key === n.key).y + l.nodes.find((b) => b.key === n.key).h / 2)).size, 1);
+  assert.ok(l.width < 1414 && l.height < 1060 - 150, `${l.width} × ${l.height}`);
+});
+
+// Two lanes or three, a node P in one and N, led to only by P, in another, with what the case puts
+// in the column P stands in.
+const sharing = ({ lanes, nodes, flows }) => {
+  const g = drawn({ lanes, nodes, flows });
+  return { g, l: flowLayoutOf(g) };
+};
+
+test("a step keeps the next column where its place in the column before is taken", () => {
+  // N in the upper lane is led to only by P in the lower one; the upper lane's place in P's
+  // column holds q.
+  const { g, l } = sharing({
+    lanes: ["Upper", "Lower"],
+    nodes: [["s", "start-event", "Upper"], ["q", "task", "Upper", "Keep the queue"],
+      ["t", "start-event", "Lower"], ["p", "task", "Lower", "Pack the box"], ["n", "task", "Upper", "Note the box"], ["f", "end-event", "Upper"]],
+    flows: [["s", "q"], ["t", "p"], ["p", "n"], ["n", "f"]],
+  });
+  assert.deepEqual(violationsOf(g, l), []);
+  assert.equal(centreOf(l, "q"), centreOf(l, "p"));
+  assert.ok(centreOf(l, "n") > centreOf(l, "p"));
+  // Without q, n stands over p.
+  const free = sharing({
+    lanes: ["Upper", "Lower"],
+    nodes: [["s", "start-event", "Upper"], ["t", "start-event", "Lower"], ["p", "task", "Lower", "Pack the box"], ["n", "task", "Upper", "Note the box"], ["f", "end-event", "Upper"]],
+    flows: [["t", "p"], ["p", "n"], ["n", "f"]],
+  });
+  assert.deepEqual(violationsOf(free.g, free.l), []);
+  assert.equal(centreOf(free.l, "n"), centreOf(free.l, "p"));
+});
+
+test("a step keeps the next column where a shape stands between it and the node before", () => {
+  // N in the top lane is led to only by P in the bottom one; the middle lane holds m in P's column.
+  const { g, l } = sharing({
+    lanes: ["Top", "Middle", "Bottom"],
+    nodes: [["s", "start-event", "Middle"], ["m", "task", "Middle", "Mind the middle"], ["e", "end-event", "Middle"],
+      ["t", "start-event", "Bottom"], ["p", "task", "Bottom", "Pack the box"], ["n", "task", "Top", "Note the box"], ["f", "end-event", "Top"]],
+    flows: [["s", "m"], ["m", "e"], ["t", "p"], ["p", "n"], ["n", "f"]],
+  });
+  assert.deepEqual(violationsOf(g, l), []);
+  assert.equal(centreOf(l, "m"), centreOf(l, "p"));
+  assert.ok(centreOf(l, "n") > centreOf(l, "p"));
+  // Without m, n stands over p.
+  const clear = sharing({
+    lanes: ["Top", "Middle", "Bottom"],
+    nodes: [["t", "start-event", "Bottom"], ["p", "task", "Bottom", "Pack the box"], ["n", "task", "Top", "Note the box"], ["f", "end-event", "Top"]],
+    flows: [["t", "p"], ["p", "n"], ["n", "f"]],
+  });
+  assert.deepEqual(violationsOf(clear.g, clear.l), []);
+  assert.equal(centreOf(clear.l, "n"), centreOf(clear.l, "p"));
+});
+
+test("a step with data keeps the next column where it would stand under the node before", () => {
+  // N in the lower lane reads an object, so its reference stands above it, where the line from P
+  // would come down.
+  const base = drawn({
+    lanes: ["Upper", "Lower"],
+    nodes: [["t", "start-event", "Upper"], ["p", "task", "Upper", "Pack the box"], ["n", "task", "Lower", "Note the box"], ["f", "end-event", "Lower"]],
+    flows: [["t", "p"], ["p", "n"], ["n", "f"]],
+  });
+  const g = { ...base, data: [{ key: "Data_list", id: "list", name: "Packing list" }], uses: [{ key: "Use_n_list", node: "n", data: "Data_list", access: "reads" }] };
+  const l = flowLayoutOf(g);
+  assert.deepEqual(violationsOf(g, l), []);
+  assert.ok(centreOf(l, "n") > centreOf(l, "p"));
+  // Without the data, n stands under p.
+  const bare = flowLayoutOf(base);
+  assert.deepEqual(violationsOf(base, bare), []);
+  assert.equal(centreOf(bare, "n"), centreOf(bare, "p"));
+});
+
+test("the invariants catch a sequence flow that ends left of where it starts", () => {
+  const g = flowGraphOf(graph, idOf("flow", "Build a change")), l = flowLayoutOf(g);
+  const line = l.lines.find((x) => x.kind === "flow" && !x.back), moved = structuredClone(l);
+  const points = moved.lines.find((x) => x.key === line.key).points, [x0] = points[0];
+  points.splice(0, points.length, ...points.map(([, y], i) => [i === 0 ? x0 : x0 - 1, y]));
+  assert.ok(violationsOf(g, moved).includes(`${line.key} ends left of where it starts`));
+});
+
+test("a long answer that alone reaches a step keeps its name in the room above the step's row, clear of the band", () => {
+  // Do it stands under the question, so its line to the merge runs along the band above the
+  // lower lane, past the column where the long answer to Third carries its name; the name is the
+  // only one into Third, and is taller than the row above its line.
+  const long = "maybe when the order is not complete yet and the guest still waits at the door";
+  const g = drawn({
+    lanes: ["Front", "Back"],
+    nodes: [["s", "start-event", "Front"], ["x", "exclusive-gateway", "Front", "Is it ready?"], ["d", "task", "Back", "Do it"], ["t", "task", "Back", "Third"],
+      ["m", "exclusive-gateway", "Front", null], ["e", "end-event", "Front"]],
+    flows: [["s", "x"], ["x", "d", "yes"], ["x", "m", "no"], ["x", "t", long], ["d", "m"], ["t", "m"], ["m", "e"]],
+  });
+  const l = flowLayoutOf(g);
+  assert.deepEqual(violationsOf(g, l), []);
+  const name = l.labels.find((x) => x.of === "Sequence_x_t"), lane = l.lanes.find((b) => b.key === "Back");
+  assert.ok(name.y >= lane.y && name.y + name.h <= lane.y + lane.h);
 });

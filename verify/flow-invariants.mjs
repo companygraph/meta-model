@@ -75,7 +75,7 @@ export function violationsOf(g, l) {
       if (s[0][0] !== s[1][0] && s[0][1] !== s[1][1]) out.push(`${line.key} runs at a slant`);
       for (const b of shapes) if (enters(s, b)) out.push(`${line.key} enters ${b.key}`);
     }
-    if (line.kind === "flow" && !line.back && line.points.at(-1)[0] <= line.points[0][0]) out.push(`${line.key} does not run to the right`);
+    if (line.kind === "flow" && !line.back && line.points.at(-1)[0] < line.points[0][0]) out.push(`${line.key} ends left of where it starts`);
   }
   const solid = l.lines.filter((x) => x.kind !== "association");
   // Two lines that leave one node or reach one node may share the run that touches it, from that
