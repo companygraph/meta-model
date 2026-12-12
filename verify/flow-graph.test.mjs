@@ -43,6 +43,22 @@ test("a message into a flow comes from the other flow as a party, and an outside
   assert.equal(credit.messages.length, 3);
 });
 
+test("a message out of a step is named by the step it reaches, and one into a step of this flow carries no name", () => {
+  // Build a change's last step sends to Publish a release's first, Release requested.
+  assert.deepEqual(flowGraphOf(graph, idOf("flow", "Build a change")).messages.map((m) => m.name), ["Release requested"]);
+  const release = flowGraphOf(graph, idOf("flow", "Publish a release"));
+  const into = release.messages.filter((m) => release.nodes.some((n) => n.key === m.to));
+  assert.equal(into.length, 1);
+  assert.equal(into[0].name, null);
+  // Two steps of one flow that send to each other, which the checks refuse: neither carries a name.
+  const r = restaurant(edit(step("seat-a-party", "hand-out-the-menus"), "| Party seated | |",
+    "| Party seated | |\n\n## Sends\n\n| Type | Entity | Owner |\n| --- | --- | --- |\n| step | Party arrived | Seat a party |"));
+  const seat = flowGraphOf(r.graph, r.id("flow", "Seat a party"));
+  const inside = seat.messages.filter((m) => seat.nodes.some((n) => n.key === m.from) && seat.nodes.some((n) => n.key === m.to));
+  assert.equal(inside.length, 1);
+  assert.equal(inside[0].name, null);
+});
+
 test("a step that reads and writes one object uses it once, as both", () => {
   const g = flowGraphOf(graph, idOf("flow", "Build a change"));
   const fix = g.nodes.find((n) => n.name === "Fix the findings").key;

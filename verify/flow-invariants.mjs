@@ -80,6 +80,12 @@ export function violationsOf(g, l) {
     if (segments(p).some((s) => segments(q).some((t) => along(s, t)))) out.push(`${a.key} and ${b.key} run along each other`);
   }));
   for (const label of l.labels) for (const b of shapes) if (b.key !== label.of && overlap(label, b)) out.push(`the label of ${label.of} overlaps ${b.key}`);
+  // A node's name lies inside the node's lane, or inside the pool where the flow has no lanes.
+  for (const label of l.labels) {
+    const lane = g.nodes.find((x) => x.key === label.of)?.lane;
+    const home = lane === undefined ? null : lane ? l.lanes.find((b) => b.key === lane) : l.pool;
+    if (home && !within(label, home)) out.push(`the label of ${label.of} lies outside ${home.key}`);
+  }
   for (const label of l.labels) if (!drawing([label.x, label.y]) || !drawing([label.x + label.w, label.y + label.h])) out.push(`the label of ${label.of} leaves the drawing`);
   l.labels.forEach((a, i) => l.labels.slice(i + 1).forEach((b) => { if (overlap(a, b)) out.push(`the labels of ${a.of} and ${b.of} overlap`); }));
   for (const line of l.lines) for (const label of l.labels)

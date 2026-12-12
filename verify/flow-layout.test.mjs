@@ -104,6 +104,57 @@ test("each named thing has a label: events, the question, the answers, data refe
   assert.deepEqual(l.labels.map((x) => x.of).sort(), expected.sort());
 });
 
+test("a name's box is wider than its text, so the viewer keeps \"no\" on one line", () => {
+  // The viewer wraps a name that is not narrower than its box; the layout measures seven pixels
+  // a character and fifteen a line.
+  for (const name of ["Build a change", "Credit a charge"]) {
+    const g = flowGraphOf(graph, idOf("flow", name)), l = flowLayoutOf(g);
+    const no = l.labels.find((x) => x.of === g.flows.find((f) => f.name === "no").key);
+    assert.equal(no.h, 15, name);
+    assert.ok(no.w > "no".length * 7, name);
+  }
+});
+
+test("a name under its shape keeps a gap above its lane's lower border", () => {
+  for (const [name, g] of flowsUnderTest()) {
+    const l = flowLayoutOf(g);
+    for (const label of l.labels) {
+      const node = g.nodes.find((n) => n.key === label.of);
+      if (!node) continue;
+      const home = node.lane ? l.lanes.find((b) => b.key === node.lane) : l.pool;
+      assert.ok(label.y + label.h + 6 <= home.y + home.h, `${name}: ${node.name}`);
+    }
+  }
+});
+
+test("the invariants catch a name of a node that leaves its lane, or the pool where there are no lanes", () => {
+  const g = flowGraphOf(graph, idOf("flow", "Build a change")), l = flowLayoutOf(g);
+  const named = l.labels.find((x) => g.nodes.some((n) => n.key === x.of));
+  const lane = l.lanes.find((b) => b.key === g.nodes.find((n) => n.key === named.of).lane);
+  const moved = structuredClone(l);
+  moved.labels.find((x) => x.of === named.of).y = lane.y + lane.h - 2;
+  assert.ok(violationsOf(g, moved).includes(`the label of ${named.of} lies outside ${lane.key}`));
+  const [, evening] = flowsUnderTest().find(([name]) => name === "Run an evening"), le = flowLayoutOf(evening);
+  const first = le.labels.find((x) => evening.nodes.some((n) => n.key === x.of));
+  const out = structuredClone(le);
+  out.labels.find((x) => x.of === first.of).y = le.pool.y + le.pool.h - 2;
+  assert.ok(violationsOf(evening, out).includes(`the label of ${first.of} lies outside ${evening.flow.key}`));
+});
+
+test("a data reference's name stands above it, and where a step has several, inside the reference's share of the step", () => {
+  for (const [name, g] of flowsUnderTest()) {
+    const l = flowLayoutOf(g);
+    for (const r of l.refs) {
+      const label = l.labels.find((x) => x.of === r.key), use = g.uses.find((u) => u.key === r.use);
+      assert.ok(label.y + label.h <= r.y, `${name}: ${r.key} is not under its name`);
+      const mine = g.uses.filter((u) => u.node === use.node), step = l.nodes.find((n) => n.key === use.node);
+      if (mine.length < 2) continue;
+      const share = Math.floor(step.w / mine.length), from = step.x + mine.indexOf(use) * share;
+      assert.ok(label.x >= from && label.x + label.w <= from + share, `${name}: the name of ${r.key} leaves its share`);
+    }
+  }
+});
+
 // Seat a party's question, Booking found?, given other answers: two new steps in Host, a party
 // turned away and one sent to wait at the bar, and Check the booking's Leads to written anew.
 const answers = (rows) => (m) => {
@@ -133,15 +184,18 @@ for (const [name, rows] of [["three", three], ["four", ["| Show the party to the
   });
 }
 
-test("a step that sends to a party and hears back from it shows both names, apart and clear of both lines", () => {
+test("a step that sends to a party and hears back from it shows the name of what it sends, clear of both lines", () => {
   // Cook the dishes answers Tell the kitchen, so Tell the kitchen both sends to Cook an order and
-  // hears from it.
+  // hears from it. What it sends is named by the step it reaches; what it hears reaches Tell the
+  // kitchen itself, whose name stands beside it, and carries none.
   const { g, l } = seatOf(edit(step("cook-an-order", "cook-the-dishes"), "| Dishes served | |",
     "| Dishes served | |\n\n## Sends\n\n| Type | Entity | Owner |\n| --- | --- | --- |\n| step | Tell the kitchen | Seat a party |"));
   const tell = g.nodes.find((n) => n.name === "Tell the kitchen").key;
-  const both = g.messages.filter((m) => m.from === tell || m.to === tell);
-  assert.equal(both.length, 2);
-  assert.ok(both.every((m) => m.name && l.labels.some((x) => x.of === m.key)));
+  const sent = g.messages.filter((m) => m.from === tell), heard = g.messages.filter((m) => m.to === tell);
+  assert.equal(sent.length, 1);
+  assert.equal(heard.length, 1);
+  assert.ok(sent[0].name && l.labels.some((x) => x.of === sent[0].key));
+  assert.ok(heard[0].name === null && !l.labels.some((x) => x.of === heard[0].key));
   assert.deepEqual(violationsOf(g, l), []);
 });
 
