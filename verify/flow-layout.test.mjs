@@ -1,7 +1,7 @@
 // flowLayoutOf, the place of every shape of one flow on a grid: the pool, its lanes, the steps and
-// gateways, the data references and the other parties. Held to the invariants of
-// flow-invariants.mjs on every flow under test, and on three flows the pack's checks refuse, which
-// are drawn all the same.
+// gateways, the data references and the other parties, the way of every line between them and the
+// box of every name outside a shape. Held to the invariants of flow-invariants.mjs on every flow
+// under test, and on three flows the pack's checks refuse, which are drawn all the same.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { flowGraphOf, flowLayoutOf } from "../lib/flow.mjs";
@@ -60,4 +60,37 @@ test("a flow with no start, a step that leads to itself and two steps that lead 
     assert.deepEqual(violationsOf(fg, l), []);
     assert.equal(l.nodes.length, fg.nodes.length);
   }
+});
+
+test("the path that comes back is marked and runs above its row", () => {
+  const g = flowGraphOf(graph, idOf("flow", "Build a change")), l = flowLayoutOf(g);
+  const back = l.lines.filter((x) => x.back);
+  assert.equal(back.length, 1);
+  const from = l.nodes.find((n) => n.key === back[0].from);
+  assert.ok(Math.min(...back[0].points.map((p) => p[1])) < from.y);
+});
+
+test("a message from a step in an upper lane to a party below passes no box", () => {
+  const { graph: restaurant } = graphOf(tree(edit(step("seat-a-party", "tell-the-kitchen"), "lane: Table tablet", "lane: Host")));
+  const g = flowGraphOf(restaurant, restaurant.entities.find((e) => e.type === "flow" && e.name === "Seat a party").id), l = flowLayoutOf(g);
+  const tell = g.nodes.find((n) => n.name === "Tell the kitchen");
+  assert.equal(tell.lane, g.lanes[0].key);
+  assert.deepEqual(violationsOf(g, l), []);
+  const message = g.messages.find((m) => m.from === tell.key);
+  const [x, y] = l.lines.find((x) => x.key === message.key).points.at(-1);
+  const party = l.parties.find((p) => p.key === message.to);
+  assert.equal(y, party.y);
+  assert.ok(x > party.x && x < party.x + party.w);
+});
+
+test("each named thing has a label: events, the question, the answers, data references and the message", () => {
+  const g = flowGraphOf(graph, idOf("flow", "Build a change")), l = flowLayoutOf(g);
+  const node = (name) => g.nodes.find((n) => n.name === name).key;
+  const flow = (name) => g.flows.find((f) => f.name === name).key;
+  const expected = [
+    node("Specification approved"), node("Change handed to release"), node("Change accepted?"),
+    flow("yes"), flow("no"), ...l.refs.map((r) => r.key), g.messages.find((m) => m.name === "Release requested").key,
+  ];
+  assert.equal(l.refs.length, g.uses.length);
+  assert.deepEqual(l.labels.map((x) => x.of).sort(), expected.sort());
 });

@@ -155,7 +155,7 @@ export type FlowLayout = {
         key: string;
     })[];
     /**
-     * empty until Task 5
+     * sequence flows, messages, then data associations
      */
     lines: {
         key: string;
@@ -166,7 +166,7 @@ export type FlowLayout = {
         points: [number, number][];
     }[];
     /**
-     * empty until Task 5
+     * names that stand outside a shape, `of` the key named
      */
     labels: (Box & {
         of: string;
@@ -178,8 +178,10 @@ export type FlowLayout = {
  * take a row each; above each row a band free of shapes for the lines that run along it, then
  * the data band where the row's data references stand above their steps. A column is as wide as
  * its widest content, its shapes and the names beside and below them, and the gaps between
- * columns hold no shape, so a line can run up and down in them. Gaps and bands widen by TRACK for
- * each line that may pass, so the lines can take tracks of their own without a shape moving.
+ * columns hold no shape, so a line can run up and down in them. Each line's way is laid on the
+ * grid before anything has a place, and gaps and bands widen by TRACK for each way that runs in
+ * them, so every line has a track of its own without a shape moving; then the shapes are placed,
+ * the tracks ordered, and the lines and the names drawn.
  * @param {FlowGraph} flowGraph
  * @returns {FlowLayout}
  */
