@@ -4,6 +4,8 @@
 
 An instance takes it with `companygraph init --pack flow`. Every edge from these types to core's is optional, and no core type names one of these (R20).
 
+`companygraph flow [<folder>] --name <flow> --out <file>` writes one of the instance's flows as a BPMN 2.0 file with its diagram, to the terminal where no file is named, and with no name lists the instance's flows.
+
 | Type | What it is | Owned by |
 | --- | --- | --- |
 | `flow` | One participant's process from what starts it to what ends it, a BPMN process and the pool around it in one | nothing |
@@ -31,7 +33,7 @@ The Object Management Group's usage guidelines for its marks allow one without p
 
 The specification's license grants the use of the specification to create and distribute software and special purpose specifications based upon it, and asks that the specification itself be neither modified nor copied or posted on a network. So the pack names the elements in its own words, reproduces no part of the specification and none of its figures, bundles none of its schema files, and links to the specification where the Object Management Group publishes it.
 
-The pack is written so that each flow corresponds to one BPMN 2.0 process within the elements the mapping lists. Its checks hold the structure of a flow, a start and an end, a path between them, a question on every split and a step that receives every message; they do not hold every rule of the specification, so the pack does not say that a file made from a flow is valid. The pack says it is based on the BPMN 2.0 specification and claims nothing more: the license and the specification's conformance clause keep any stronger claim for software that fully matches the applicable compliance points, a tool may claim a conformance sub-class only where it supports every element of it, and one that draws diagrams uses the specification's shapes. The pack takes less than the smallest sub-class and draws nothing.
+The pack is written so that each flow corresponds to one BPMN 2.0 process within the elements the mapping lists. Its checks hold the structure of a flow, a start and an end, a path between them, a question on every split and a step that receives every message; they do not hold every rule of the specification, so the pack does not say that a file made from a flow is valid. The pack says it is based on the BPMN 2.0 specification and claims nothing more: the license and the specification's conformance clause keep any stronger claim for software that fully matches the applicable compliance points, a tool may claim a conformance sub-class only where it supports every element of it, and one that draws diagrams uses the specification's shapes. The pack defines no notation of its own; the tooling writes a flow as a BPMN 2.0 file with its diagram, laid out by the tooling, and what draws that file uses the standard's shapes.
 
 BPMN and Business Process Model and Notation are either registered trademarks or trademarks of Object Management Group, Inc. in the United States and/or other countries.
 
@@ -62,7 +64,7 @@ The contract a tool reads that makes a BPMN file from pages or pages from one. W
 | Data Store, and a process's own data inputs and outputs | not yet |
 | Text Annotation, Group | not yet; what an annotation says belongs in the page's prose |
 | Inclusive, event-based and complex gateways, boundary events, loop and multi-instance markers, conditional and default flows, send and receive tasks, and every other event | not yet |
-| Shapes and positions, the diagram interchange | not held; whatever draws the flow lays it out |
+| Shapes and positions, the diagram interchange | the pages hold none; the tooling's layout gives them when it writes the file |
 | Choreography, Conversation | not held |
 
 ## Where it departs from its sources
@@ -101,4 +103,4 @@ One norm is held by no check yet: where a flow realizes a phase, each activity i
 
 ## Left for later
 
-Data stores, text annotations, groups and nested lanes, which with a notation and the embedded sub-process told apart from a call are among what the specification's smallest conformance sub-class would still ask for; the rest of its Analytic sub-class, inclusive and event-based gateways, boundary events, loops, conditional and default flows, send and receive tasks; a party outside the model as an entity; a message as an entity, for an instance whose messages carry a payload worth a page; a data object's state as a column; a timer's schedule as a field; a step naming a track, which a step in a top-level flow cannot reach in a field; an owner on the flow, since a flow that realizes a phase has that phase's; a feature on the step, for a step done by a system, since the flow names its features once; a direct edge between a flow and a system, which would need a pack to depend on another (R20), so a system that realizes no feature is out of a flow's reach; a check that the pairs of steps a `## Leads to` row joins are ones the BPMN specification allows beyond what the checks hold; a kind's own notation.
+Data stores, text annotations, groups and nested lanes, which with a notation and the embedded sub-process told apart from a call are among what the specification's smallest conformance sub-class would still ask for; the rest of its Analytic sub-class, inclusive and event-based gateways, boundary events, loops, conditional and default flows, send and receive tasks; a party outside the model as an entity; a message as an entity, for an instance whose messages carry a payload worth a page; a data object's state as a column; a timer's schedule as a field; a step naming a track, which a step in a top-level flow cannot reach in a field; an owner on the flow, since a flow that realizes a phase has that phase's; a feature on the step, for a step done by a system, since the flow names its features once; a direct edge between a flow and a system, which would need a pack to depend on another (R20), so a system that realizes no feature is out of a flow's reach; a check that the pairs of steps a `## Leads to` row joins are ones the BPMN specification allows beyond what the checks hold; a kind's own notation; reading a file into pages; positions kept in the pages.

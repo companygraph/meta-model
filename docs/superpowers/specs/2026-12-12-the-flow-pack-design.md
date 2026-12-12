@@ -297,7 +297,7 @@ Data stores, text annotations, groups and nested lanes, which with a notation an
 
 ## Out of scope
 
-A generator that writes a BPMN file, its layout, and any library or schema file of the standard. Drawing a flow on a site, in the plugin or through the MCP server's diagram. Importing either source's diagrams, which is that instance's own work in its own repository. The re-pins of the instances, and which of them takes the pack. A core change of any kind.
+A generator that writes a BPMN file, its layout, and any library or schema file of the standard. Decided otherwise on December 12, 2026, in `2026-12-12-a-flow-is-drawn-design.md`. Drawing a flow on a site, in the plugin or through the MCP server's diagram. Importing either source's diagrams, which is that instance's own work in its own repository. The re-pins of the instances, and which of them takes the pack. A core change of any kind.
 
 ## What it costs
 
