@@ -84,7 +84,7 @@ const USAGE = `companygraph [<command>]
   obsidian [<vault>]  make a vault of an instance: the plugins, the graph, the panes, and Obsidian itself
   commits [<folder>]  refuse (exit 3) a commit whose seat the phase in its trailers does not list
   seats [<folder>]    the history by seat: the family's where conventions lists one, else this repository's
-  flow [<folder>]     write one flow of an instance as a BPMN 2.0 file, or list its flows
+  flow [<folder>]     write one flow of an instance as a file a modeling tool opens (.bpmn), or list its flows
   id                  print a fresh id, a UUID version 7
   ids [<folder>]      give every page an id from its first commit, or refuse (exit 3) under a pattern, or a range that changed an id, rewrote or removed a decision, or moved or reused a label
 
@@ -1343,7 +1343,9 @@ function seats(argv) {
 
 // An instance's flows, listed with the number of steps each has, or one flow written as a BPMN 2.0
 // file to the terminal or to `--out`. The writer draws what the pages say, so a flow that fails a
-// check of the pack is still written; it refuses only what it cannot read, which is said as it says it.
+// check of the pack is still written; it refuses only what it cannot read, which is said as it
+// says it, the page it names with model/ before it, as check names a page. A page the parser
+// cannot read stops every flow, and check is where the person learns which pages those are.
 /**
  * @param {string[]} argv
  * @returns {number}
@@ -1351,14 +1353,20 @@ function seats(argv) {
 function flow(argv) {
   const given = flags(argv, "flow");
   const root = given._[0] ?? ".";
-  if (given.out && !given.name) { console.error("✗ --out writes one flow's file, so it needs --name <flow>"); return 1; }
+  if (given.out !== undefined && given.name === undefined) { console.error("✗ --out writes one flow's file, so it needs --name <flow>"); return 1; }
   const read = manifestSaid(root);
   if (!read) return 1;
   if (!read.manifest || !isInstance(root)) { console.error(`✗ ${shown(root)} is not an instance: it has no .companygraph/manifest.json beside a model/ folder`); return 1; }
   if (!(read.manifest.packs ?? []).includes("flow")) { console.error(`✗ ${shown(root)} takes no flow pack; "companygraph upgrade --pack flow" adds it`); return 1; }
-  const graph = readInstance(root);
+  let graph;
+  try {
+    graph = readInstance(root);
+  } catch (error) {
+    console.error(`✗ ${/** @type {Error} */ (error).message}; "companygraph check" names every page that cannot be read, and why`);
+    return 1;
+  }
   const flows = graph.entities.filter((e) => e.type === "flow").sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
-  if (!given.name) {
+  if (given.name === undefined) {
     if (!flows.length) { console.log(`${shown(root)} holds no flows`); return 0; }
     for (const f of flows) {
       const steps = graph.entities.filter((e) => e.type === "step" && e.owner === f.id).length;
@@ -1368,7 +1376,7 @@ function flow(argv) {
   }
   const chosen = flows.find((f) => f.name === given.name);
   if (!chosen) {
-    console.error(`✗ ${given.name} is no flow of this instance; ${flows.length ? `its flows are: ${flows.map((f) => f.name).join(", ")}` : "it holds none"}`);
+    console.error(`✗ ${given.name ? given.name : "an empty --name"} is no flow of this instance; ${flows.length ? `its flows are: ${flows.map((f) => f.name).join(", ")}` : "it holds none"}`);
     return 1;
   }
   let file;
@@ -1377,11 +1385,19 @@ function flow(argv) {
     file = flowFileOf(flowGraph, flowLayoutOf(flowGraph));
   } catch (error) {
     if (!(error instanceof FlowError)) throw error;
-    console.error(`✗ ${error.message}`);
+    console.error(`✗ model/${error.message}`);
     return 1;
   }
-  if (given.out) {
-    writeFileSync(given.out, file);
+  if (given.out !== undefined) {
+    try {
+      writeFileSync(given.out, file);
+    } catch (error) {
+      const code = /** @type {NodeJS.ErrnoException} */ (error).code;
+      console.error(code === "ENOENT" ? `✗ ${shown(given.out)} cannot be written: its folder does not exist; make it first, or name a file in a folder that exists`
+        : code === "EISDIR" ? `✗ ${shown(given.out)} is a folder; --out names the file to write`
+          : `✗ ${shown(given.out)} cannot be written: ${/** @type {Error} */ (error).message}`);
+      return 1;
+    }
     console.log(`${good("✓")} ${chosen.name} written to ${shown(given.out)}`);
   } else process.stdout.write(file);
   return 0;

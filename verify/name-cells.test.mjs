@@ -48,3 +48,34 @@ test("a step named as the data object the phase names, in the same flow, has no 
   assert.deepEqual(nameCellsOf(g.graph, g.types, named("step")), []);
   assert.equal(nameCellsOf(g.graph, g.types, named("flow-data-object")).length, 1);
 });
+
+// A second phase of the service that also names the seated party as what it produces.
+const closing = (deliverable) => (m) => m.set("model/processes/service/phases/closing.md", [
+  "---", "owner: Host", "escalation-authority: Host", "executed-by:\n  - Host", "gate-approvers:\n  - Host", "---", "",
+  "# Closing", "", "> The last parties leave.", "", "## What it produces", "",
+  "| Deliverable | Description |", "| --- | --- |", "| Last orders | What the kitchen still cooks |", `| ${deliverable} | A party at its table at closing |`, "",
+].join("\n"));
+const realizesBoth = (m) => m.set(`${F}/seat-a-party/seat-a-party.md`, m.get(`${F}/seat-a-party/seat-a-party.md`)
+  .replace("| phase | Seating | Service |", "| phase | Seating | Service |\n| phase | Closing | Service |"));
+
+test("a flow that realizes two phases gives the cell of each, by path and row, whatever order the graph is in", () => {
+  const g = graphOf(tree((m) => realizesBoth(closing("Seated party")(m))));
+  const id = g.graph.entities.find((e) => e.name === "Seated party").id;
+  const expected = [
+    { entity: g.graph.entities.find((e) => e.type === "phase" && e.name === "Closing").id, path: "processes/service/phases/closing.md", section: "What it produces", column: "Deliverable", row: 1 },
+    { entity: g.graph.entities.find((e) => e.type === "phase" && e.name === "Seating").id, path: "processes/service/phases/seating.md", section: "What it produces", column: "Deliverable", row: 0 },
+  ];
+  assert.deepEqual(nameCellsOf(g.graph, g.types, id), expected);
+  const reversed = { ...g.graph, entities: [...g.graph.entities].reverse(), edges: [...g.graph.edges].reverse() };
+  assert.deepEqual(nameCellsOf(reversed, g.types, id), expected);
+});
+
+test("a data object whose name holds backticks has its cell", () => {
+  const g = graphOf(tree((m) => {
+    edit(`${F}/seat-a-party/flow-data-objects/seated-party.md`, "# Seated party", "# Seated `party`")(m);
+    edit(step("seat-a-party", "show-the-party-to-the-table"), "| Seated party | writes |", "| Seated `party` | writes |")(m);
+    return edit("model/processes/service/phases/seating.md", "| Seated party |", "| Seated `party` |")(m);
+  }));
+  const cells = nameCellsOf(g.graph, g.types, g.graph.entities.find((e) => e.name === "Seated `party`").id);
+  assert.deepEqual(cells.map((c) => [c.path, c.row]), [["processes/service/phases/seating.md", 0]]);
+});

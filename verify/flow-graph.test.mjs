@@ -5,6 +5,8 @@
 // example does not: a parallel split and its join, a call and a flow with no lanes.
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import { enumTokensOf } from "../lib/instance.mjs";
 import { FlowError, flowGraphOf, flowLayoutOf } from "../lib/flow.mjs";
 import { F, dataObject, edit, exampleGraph, flowsUnderTest, graphOf, step, steps, tree } from "./flow-fixture.mjs";
 
@@ -223,5 +225,18 @@ test("a gateway names the step it was derived from", () => {
     const from = fg.nodes.find((x) => x.key === n.of);
     assert.equal(from?.kind, "step", `${name}: ${n.key}`);
     assert.ok(fg.flows.some((f) => (f.from === n.key && f.to === n.of) || (f.from === n.of && f.to === n.key)), `${name}: ${n.key}`);
+  }
+});
+
+test("every element the step kind's schema lists is read, and no other", () => {
+  // Read off the schema, so an element the pack gains is one the reading knows on the same day.
+  const schema = fs.readFileSync(new URL("../packs/flow/step-kind-schema.md", import.meta.url), "utf8");
+  const row = schema.split("\n").find((l) => l.startsWith("| `element` |")).split("|").map((c) => c.trim());
+  const listed = enumTokensOf(row[4]);
+  assert.equal(listed.length, 15);
+  const task = id("step-kind", "Task"), check = id("step", "Check the booking");
+  for (const element of listed) {
+    const kinded = { ...g.graph, entities: g.graph.entities.map((e) => (e.id === task ? { ...e, fields: { ...e.fields, element } } : e)) };
+    assert.equal(flowGraphOf(kinded, id("flow", "Seat a party")).nodes.find((n) => n.id === check).element, element);
   }
 });

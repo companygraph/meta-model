@@ -180,3 +180,13 @@ test("characters XML 1.0 forbids are left out of names and documentation", () =>
   assert.ok(xml.includes("<documentation>A customer asks.</documentation>"));
   assert.doesNotMatch(xml, /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/);
 });
+
+test("a tagline with markup, quotes and the end of a section of character data comes back as written", () => {
+  const instance = exampleGraph(), flow = instance.entities.find((e) => e.type === "flow" && e.name === "Credit a charge");
+  flow.tagline = 'It is <b>&amp;</b> "quoted", it\'s ]]> and <!-- not a comment -->.';
+  const xml = fileOf(flowGraphOf(instance, flow.id));
+  const written = xml.match(/<process [^>]*>\s*<documentation>([^<]*)<\/documentation>/)?.[1] ?? "";
+  const read = written.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+  assert.equal(read, flow.tagline);
+  balanced(xml, "Credit a charge");
+});

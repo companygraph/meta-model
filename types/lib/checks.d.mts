@@ -595,10 +595,13 @@ export declare function checkInstance(files: InstanceFiles, { core, model, packs
 };
 /**
  * Each table cell a check holds to the name of the entity `id`, read from the `inside` row of
- * the types it is held to: the page that carries the cell, by its id and path, its section, its
- * column and its zero-based row.
+ * the types it is held to: the page that carries the cell, by its id and its path relative to
+ * the model's folder, its section, its column and its row, counted from zero over the table's
+ * body rows. Sorted by path, then row. A name and a cell are compared without backticks, as the
+ * check compares them. Where an inside realizes two pages, which the check refuses and so holds
+ * no cell to, the cells of both are given, since a rename must still reach them.
  * @param {InstanceGraph} graph
- * @param {TypeEntry[]} types
+ * @param {TypeEntry[]} types        the types the instance is held to, `vocabularyOf(...).types`
  * @param {string} id
  * @returns {{ entity: string, path: string, section: string, column: string, row: number }[]}
  */

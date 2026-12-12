@@ -1626,6 +1626,33 @@ test("flow refuses an instance without the pack, a name that is no flow, a flow 
   assert.match(refused([root, "--name", "Empty flow"]), /^✗ .*has no steps\n$/);
 });
 
+test("flow names a page as check does, refuses an --out it cannot write and an empty --name, and sends a page it cannot read to check", () => {
+  const refused = (args) => {
+    const r = spawnSync(process.execPath, [cli, "flow", ...args], { encoding: "utf8" });
+    assert.equal(r.status, 1, r.stderr);
+    assert.equal(r.stdout, "");
+    return r.stderr;
+  };
+  const root = temp();
+  run(["init", root, "--name", "Acme", "--agent", "claude", "--pack", "flow"]);
+  writeFlow(root);
+  fs.mkdirSync(path.join(root, "model/flows/empty-flow"));
+  fs.writeFileSync(path.join(root, "model/flows/empty-flow/empty-flow.md"), `---\nid: ${uuidv7()}\nsource: Local\n---\n\n# Empty flow\n\n> Nothing yet.\n`);
+  assert.equal(refused([root, "--name", "Empty flow"]), "✗ model/flows/empty-flow/empty-flow.md has no steps\n");
+  assert.equal(refused([root, "--name", ""]), "✗ an empty --name is no flow of this instance; its flows are: Empty flow, Take an order\n");
+  assert.match(refused([root, "--name", "Take an order", "--out", path.join(root, "nowhere", "deep", "x.bpmn")]), /^✗ .*x\.bpmn cannot be written: its folder does not exist; make it first, or name a file in a folder that exists\n$/);
+  assert.match(refused([root, "--name", "Take an order", "--out", path.join(root, "model")]), /^✗ .*model is a folder; --out names the file to write\n$/);
+  const page = path.join(root, "model/flows/take-an-order/steps/check-the-order.md");
+  fs.writeFileSync(page, fs.readFileSync(page, "utf8").replace("| Order taken |", "| Order lost |"));
+  assert.match(refused([root, "--name", "Take an order"]), /^✗ R4: "Order lost" in .*check-the-order\.md.*; "companygraph check" names every page that cannot be read, and why\n$/);
+});
+
+test("the usage names the flow command's file by what opens it", () => {
+  const usage = run(["--help"]);
+  assert.match(usage, /\n {2}flow \[<folder>\] {5}write one flow of an instance as a file a modeling tool opens \(\.bpmn\), or list its flows\n/);
+  assert.doesNotMatch(usage, /BPMN/);
+});
+
 test("init with --pack given twice joins the packs, as --pack organization,landscape does", () => {
   const root = temp();
   run(["init", root, "--name", "Acme", "--agent", "claude", "--pack", "organization", "--pack", "landscape"]);

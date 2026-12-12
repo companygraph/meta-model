@@ -37,6 +37,11 @@ export function violationsOf(g, l) {
     if (!within(n, home)) out.push(`${n.key} lies outside ${home.key}`);
   }
   for (const r of l.refs) if (!within(r, l.pool)) out.push(`${r.key} lies outside the pool`);
+  // A data reference stands above its step and over it, so its line runs straight down into it.
+  for (const r of l.refs) {
+    const step = l.nodes.find((n) => n.key === g.uses.find((u) => u.key === r.use)?.node);
+    if (step && !(r.y + r.h <= step.y && r.x < step.x + step.w && step.x < r.x + r.w)) out.push(`${r.key} does not stand over its step`);
+  }
   const bands = [...l.lanes].sort((a, b) => a.y - b.y);
   if (bands.length) {
     if (bands[0].y !== l.pool.y || bands.at(-1).y + bands.at(-1).h !== l.pool.y + l.pool.h) out.push("the lanes do not fill the pool");

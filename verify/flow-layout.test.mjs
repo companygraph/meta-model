@@ -155,6 +155,14 @@ test("a data reference's name stands above it, and where a step has several, ins
   }
 });
 
+test("the invariants catch a data reference that does not stand over its step", () => {
+  const g = flowGraphOf(graph, idOf("flow", "Build a change")), l = flowLayoutOf(g);
+  const [ref] = l.refs, step = l.nodes.find((n) => n.key === g.uses.find((u) => u.key === ref.use).node);
+  const moved = (change) => { const c = structuredClone(l); change(c.refs[0]); return violationsOf(g, c); };
+  assert.ok(moved((r) => { r.y = step.y + step.h + 40; }).includes(`${ref.key} does not stand over its step`));
+  assert.ok(moved((r) => { r.x = step.x + step.w + 200; }).includes(`${ref.key} does not stand over its step`));
+});
+
 // Seat a party's question, Booking found?, given other answers: two new steps in Host, a party
 // turned away and one sent to wait at the bar, and Check the booking's Leads to written anew.
 const answers = (rows) => (m) => {
