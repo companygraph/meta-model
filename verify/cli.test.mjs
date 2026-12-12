@@ -1644,7 +1644,23 @@ test("flow names a page as check does, refuses an --out it cannot write and an e
   assert.match(refused([root, "--name", "Take an order", "--out", path.join(root, "model")]), /^✗ .*model is a folder; --out names the file to write\n$/);
   const page = path.join(root, "model/flows/take-an-order/steps/check-the-order.md");
   fs.writeFileSync(page, fs.readFileSync(page, "utf8").replace("| Order taken |", "| Order lost |"));
-  assert.match(refused([root, "--name", "Take an order"]), /^✗ R4: "Order lost" in .*check-the-order\.md.*; "companygraph check" names every page that cannot be read, and why\n$/);
+  assert.match(refused([root, "--name", "Take an order"]), /^✗ R4: "Order lost" in model\/flows\/take-an-order\/steps\/check-the-order\.md .*; "companygraph check" names every page that cannot be read, and why\n$/);
+});
+
+test("flow lets a fault that is no page's rise as it is, without sending the person to check", () => {
+  const root = temp();
+  run(["init", root, "--name", "Acme", "--agent", "claude", "--pack", "flow"]);
+  writeFlow(root);
+  const page = path.join(root, "model/flows/take-an-order/steps/check-the-order.md");
+  fs.chmodSync(page, 0o000);
+  try {
+    const r = spawnSync(process.execPath, [cli, "flow", root, "--name", "Take an order"], { encoding: "utf8" });
+    assert.equal(r.status, 1, r.stderr);
+    assert.match(r.stderr, /EACCES/);
+    assert.doesNotMatch(r.stderr, /companygraph check/);
+  } finally {
+    fs.chmodSync(page, 0o644);
+  }
 });
 
 test("the usage names the flow command's file by what opens it", () => {

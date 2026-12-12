@@ -1362,7 +1362,13 @@ function flow(argv) {
   try {
     graph = readInstance(root);
   } catch (error) {
-    console.error(`✗ ${/** @type {Error} */ (error).message}; "companygraph check" names every page that cannot be read, and why`);
+    // Only the parser's refusal of a page, a sentence that begins with its rule, is the person's
+    // to fix in the pages; anything else rises as it is. A page it names is named as check names
+    // it, with model/ before it.
+    const message = /** @type {Error} */ (error).message;
+    if (!/^R\d+: /.test(message)) throw error;
+    const named = message.replace(/(^|[\s(])([\w.-]+(?:\/[\w.-]+)*\.md)\b/g, (all, before, page) => (existsSync(join(root, "model", page)) ? `${before}model/${page}` : all));
+    console.error(`✗ ${named}; "companygraph check" names every page that cannot be read, and why`);
     return 1;
   }
   const flows = graph.entities.filter((e) => e.type === "flow").sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));

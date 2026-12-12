@@ -421,51 +421,67 @@ const numbers = (seed) => {
   };
 };
 
-test("random flows the pack's checks pass are drawn with every invariant held, whatever order the graph is in", () => {
-  // Flows of five to eighteen steps in one to four lanes: each step leads to the next, many also
-  // further on or back, on a question or a parallel split; some have a second start that joins
-  // the path halfway, some steps read and write data and some send to a customer. All are written
-  // into one tree, which the checks read once, and every flow they pass is laid out and held to
-  // the invariants, and read again from the graph in another order.
-  const random = numbers(1), below = (n) => Math.floor(random() * n);
-  const LANES = ["Desk", "Expert", "Finance", "Warehouse"], OBJECTS = ["Order", "Invoice", "Delivery note"], COUNT = 100;
-  const names = Array.from({ length: COUNT }, (_, k) => `Work ${String(k).padStart(3, "0")}`);
-  const files = tree((m) => {
-    for (const name of names) {
-      const n = 5 + below(14), lanes = LANES.slice(0, 1 + below(4)), objects = new Set(), second = random() < 0.3 ? 2 + below(n - 3) : 0;
-      const stepName = (i) => (i === 0 ? "Work arrived" : i === n - 1 ? "Work done" : i === n ? "More work arrived" : `Do part ${String(i).padStart(2, "0")}`);
-      const pages = Array.from({ length: n }, (_, i) => {
-        const p = { h1: stepName(i), tagline: "A part of the work.", kind: i === 0 ? "Start" : i === n - 1 ? "End" : "Task", lane: lanes[below(lanes.length)] };
-        if (i === n - 1) return p;
-        const targets = new Set([i + 1]);
-        if (i > 0 && random() < 0.6) for (let j = 1 + below(2); j > 0; j--) targets.add(random() < 0.3 && i > 2 ? 1 + below(i - 1) : Math.min(n - 1, i + 2 + below(4)));
-        const list = [...targets];
-        if (list.length === 1) p.leadsTo = [stepName(list[0])];
-        else if (random() < 0.75) Object.assign(p, { question: `Is part ${i} good?`, leadsTo: list.map((t, j) => [stepName(t), ["yes", "no", "later"][j]]) });
-        else Object.assign(p, { split: "parallel", leadsTo: list.map(stepName) });
-        if (i > 0 && random() < 0.3) {
-          const named = [...new Set(Array.from({ length: 1 + below(3) }, () => OBJECTS[below(OBJECTS.length)]))];
-          for (const o of named) objects.add(o);
-          p.data = named.map((o) => [o, random() < 0.5 ? "reads" : "writes"]);
-        }
-        if (i > 0 && random() < 0.1) p.messageTo = "Customer";
-        return p;
-      });
-      if (second) pages.push({ h1: stepName(n), tagline: "More work comes in.", kind: "Start", lane: lanes[below(lanes.length)], leadsTo: [stepName(second)] });
-      written(name, pages, [...objects])(m);
+// Random flows of the restaurant's tree from one seed: five to eighteen steps in one to four
+// lanes, each step leading to the next, many also further on or back, on a question or a
+// parallel split; some have a second start that joins the path halfway, some steps read and write
+// data and some send to a customer. The rich ones run to thirty steps in five lanes, with a second
+// start that may catch a message from an outside party, a step that sends to another flow, a
+// step that reads and writes one object, and an object named by one long word. Each flow is
+// named `Work <seed>-<k>`, and the same seed gives the same flows in the same order.
+const randomFlows = (seed, count, rich) => {
+  const random = numbers(seed), below = (n) => Math.floor(random() * n);
+  const LANES = ["Desk", "Expert", "Finance", "Warehouse", "Legal"].slice(0, rich ? 5 : 4);
+  const OBJECTS = ["Order", "Invoice", "Delivery note", "Specificationsdocument"].slice(0, rich ? 4 : 3);
+  return Array.from({ length: count }, (_, k) => {
+    const n = 5 + below(rich ? 26 : 14), lanes = LANES.slice(0, 1 + below(LANES.length)), objects = new Set(), second = random() < 0.3 ? 2 + below(n - 3) : 0;
+    const stepName = (i) => (i === 0 ? "Work arrived" : i === n - 1 ? "Work done" : i === n ? "More work arrived" : `Do part ${String(i).padStart(2, "0")}`);
+    const pages = Array.from({ length: n }, (_, i) => {
+      const p = { h1: stepName(i), tagline: "A part of the work.", kind: i === 0 ? "Start" : i === n - 1 ? "End" : "Task", lane: lanes[below(lanes.length)] };
+      if (i === n - 1) return p;
+      const targets = new Set([i + 1]);
+      if (i > 0 && random() < 0.6) for (let j = 1 + below(2); j > 0; j--) targets.add(random() < 0.3 && i > 2 ? 1 + below(i - 1) : Math.min(n - 1, i + 2 + below(4)));
+      const list = [...targets];
+      if (list.length === 1) p.leadsTo = [stepName(list[0])];
+      else if (random() < 0.75) Object.assign(p, { question: `Is part ${i} good?`, leadsTo: list.map((t, j) => [stepName(t), ["yes", "no", "later"][j]]) });
+      else Object.assign(p, { split: "parallel", leadsTo: list.map(stepName) });
+      if (i > 0 && random() < 0.3) {
+        const named = [...new Set(Array.from({ length: 1 + below(3) }, () => OBJECTS[below(OBJECTS.length)]))];
+        for (const o of named) objects.add(o);
+        p.data = named.map((o) => [o, random() < 0.5 ? "reads" : "writes"]);
+        if (rich && random() < 0.3) p.data.push([named[0], p.data[0][1] === "reads" ? "writes" : "reads"]);
+      }
+      if (i > 0 && random() < 0.1) p.messageTo = "Customer";
+      if (rich && i > 0 && random() < 0.05) p.sends = [["step", "Order announced", "Cook an order"]];
+      return p;
+    });
+    if (second) {
+      const start = { h1: stepName(n), tagline: "More work comes in.", kind: rich && random() < 0.6 ? "Message start" : "Start", lane: lanes[below(lanes.length)], leadsTo: [stepName(second)] };
+      if (start.kind === "Message start") start.messageFrom = random() < 0.5 ? "Customer" : "Bank";
+      pages.push(start);
     }
-    return m;
+    return { name: `Work ${seed}-${String(k).padStart(3, "0")}`, pages, objects: [...objects] };
   });
-  const failing = new Set(failures(files).map((f) => f.match(/^model\/flows\/(work-\d+)\//)?.[1] ?? f));
+};
+
+test("random flows the pack's checks pass are drawn with every invariant held, whatever order the graph is in", () => {
+  // Several seeds, plain and rich, written into one tree, which the checks read once; every flow
+  // they pass is laid out and held to the invariants, and read again from the graph in another
+  // order. Seeds 5 and 6 hold two starts that cross to neighboring columns, which once drew two
+  // flows as one line.
+  const RUNS = [[5, 69, false], [6, 56, false], [1003, 8, true]];
+  const flows = RUNS.flatMap(([seed, count, rich]) => randomFlows(seed, count, rich));
+  const files = tree((m) => { for (const f of flows) written(f.name, f.pages, f.objects)(m); return m; });
+  const failing = new Set(failures(files).map((f) => f.match(/^model\/flows\/(work-\d+-\d+)\//)?.[1] ?? f));
   const { graph } = graphOf(files);
+  const random = numbers(7), below = (n) => Math.floor(random() * n);
   const shuffle = (list) => {
     const out = [...list];
     for (let i = out.length - 1; i > 0; i--) { const j = below(i + 1); [out[i], out[j]] = [out[j], out[i]]; }
     return out;
   };
   const shuffled = { ...graph, entities: shuffle(graph.entities), edges: shuffle(graph.edges) };
-  const kept = names.filter((name) => !failing.has(name.toLowerCase().replace(/ /g, "-")));
-  assert.ok(kept.length > COUNT / 2, `${kept.length} of ${COUNT} flows pass the checks`);
+  const kept = flows.map((f) => f.name).filter((name) => !failing.has(name.toLowerCase().replace(/ /g, "-")));
+  assert.ok(kept.length > flows.length / 2, `${kept.length} of ${flows.length} flows pass the checks`);
   const broken = [];
   for (const name of kept) {
     const id = graph.entities.find((e) => e.type === "flow" && e.name === name).id, g = flowGraphOf(graph, id);
@@ -474,4 +490,38 @@ test("random flows the pack's checks pass are drawn with every invariant held, w
     assert.deepEqual(flowGraphOf(shuffled, id), g, name);
   }
   assert.deepEqual(broken, []);
+});
+
+test("two desks whose first steps each lead to the other desk's next step draw the two flows as two lines", () => {
+  // Read the letter leads down to Answer the parcel and Open the parcel up to File the parcel,
+  // each to the next column: an X between neighboring columns, whose stubs once shared a row.
+  const files = tree(written("Swap the desks", [
+    { h1: "Letter arrived", tagline: "A letter is in the box.", kind: "Start", lane: "Front desk", leadsTo: ["Read the letter"] },
+    { h1: "Read the letter", tagline: "The front desk reads the letter.", kind: "Task", lane: "Front desk", leadsTo: ["Answer the parcel"] },
+    { h1: "File the parcel", tagline: "The front desk files the parcel.", kind: "Task", lane: "Front desk", leadsTo: ["Letter filed"] },
+    { h1: "Letter filed", tagline: "The letter is in the file.", kind: "End", lane: "Front desk" },
+    { h1: "Parcel arrived", tagline: "A parcel is at the back door.", kind: "Start", lane: "Back office", leadsTo: ["Open the parcel"] },
+    { h1: "Open the parcel", tagline: "The back office opens the parcel.", kind: "Task", lane: "Back office", leadsTo: ["File the parcel"] },
+    { h1: "Answer the parcel", tagline: "The back office answers the note in the parcel.", kind: "Task", lane: "Back office", leadsTo: ["Parcel answered"] },
+    { h1: "Parcel answered", tagline: "The parcel is answered.", kind: "End", lane: "Back office" },
+  ]));
+  assert.deepEqual(failures(files), []);
+  const { graph: swapped } = graphOf(files);
+  const g = flowGraphOf(swapped, swapped.entities.find((e) => e.type === "flow" && e.name === "Swap the desks").id);
+  assert.deepEqual(violationsOf(g, flowLayoutOf(g)), []);
+});
+
+test("two splits whose answers cross to two merges, every facing top and bottom taken, draw the two answers as two lines", () => {
+  // x and y each send one answer to the other's merge in the next column; x's bottom goes on to
+  // q and y's top to r, which lie further, and each merge takes another flow from further on that
+  // side. The answer turned has no top or bottom to leave by, so it turns into its target's row
+  // just before the target, right of every track in the gap.
+  const g = drawn({
+    lanes: ["L0", "L1", "L2", "L3"],
+    nodes: [["v", "task", "L0"], ["x", "exclusive-gateway", "L1", null], ["y", "exclusive-gateway", "L2", null], ["w", "task", "L3"],
+      ["r", "task", "L0"], ["m1", "exclusive-gateway", "L1", null], ["m2", "exclusive-gateway", "L2", null], ["q", "task", "L3"],
+      ["n1", "task", "L1"], ["n2", "task", "L2"]],
+    flows: [["x", "m2"], ["x", "q"], ["y", "m1"], ["y", "r"], ["w", "m1"], ["v", "m2"], ["m1", "n1"], ["m2", "n2"]],
+  });
+  assert.deepEqual(violationsOf(g, flowLayoutOf(g)), []);
 });
