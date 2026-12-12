@@ -5,7 +5,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { flowGraphOf, flowLayoutOf } from "../lib/flow.mjs";
-import { edit, exampleGraph, flowsUnderTest, graphOf, step, tree } from "./flow-fixture.mjs";
+import { edit, exampleGraph, flowsUnderTest, graphOf, step, steps, tree } from "./flow-fixture.mjs";
 import { violationsOf } from "./flow-invariants.mjs";
 
 const graph = exampleGraph();
@@ -71,13 +71,22 @@ test("the path that comes back is marked and runs above its row", () => {
 });
 
 test("a message from a step in an upper lane to a party below passes no box", () => {
-  const { graph: restaurant } = graphOf(tree(edit(step("seat-a-party", "tell-the-kitchen"), "lane: Table tablet", "lane: Host")));
+  // Tell the kitchen moves up into Host and Hand out the menus down into Table tablet, so the
+  // message's step has a lane below it and the message turns round what stands there.
+  const { graph: restaurant } = graphOf(tree((m) => {
+    edit(step("seat-a-party", "tell-the-kitchen"), "lane: Table tablet", "lane: Host")(m);
+    edit(step("seat-a-party", "hand-out-the-menus"), "lane: Host", "lane: Table tablet")(m);
+    return m;
+  }));
   const g = flowGraphOf(restaurant, restaurant.entities.find((e) => e.type === "flow" && e.name === "Seat a party").id), l = flowLayoutOf(g);
   const tell = g.nodes.find((n) => n.name === "Tell the kitchen");
+  assert.equal(g.lanes.length, 2);
   assert.equal(tell.lane, g.lanes[0].key);
   assert.deepEqual(violationsOf(g, l), []);
   const message = g.messages.find((m) => m.from === tell.key);
-  const [x, y] = l.lines.find((x) => x.key === message.key).points.at(-1);
+  const points = l.lines.find((x) => x.key === message.key).points;
+  assert.ok(points.length > 2);
+  const [x, y] = points.at(-1);
   const party = l.parties.find((p) => p.key === message.to);
   assert.equal(y, party.y);
   assert.ok(x > party.x && x < party.x + party.w);
@@ -93,4 +102,64 @@ test("each named thing has a label: events, the question, the answers, data refe
   ];
   assert.equal(l.refs.length, g.uses.length);
   assert.deepEqual(l.labels.map((x) => x.of).sort(), expected.sort());
+});
+
+// Seat a party's question, Booking found?, given other answers: two new steps in Host, a party
+// turned away and one sent to wait at the bar, and Check the booking's Leads to written anew.
+const answers = (rows) => (m) => {
+  for (const [path, text] of steps("seat-a-party", [
+    { h1: "Turn the party away", tagline: "The host sends a party away when the room is full.", kind: "End", lane: "Host" },
+    { h1: "Wait at the bar", tagline: "The party waits at the bar for a table.", kind: "Task", lane: "Host", leadsTo: ["Show the party to the table"] },
+  ])) m.set(path, text);
+  return edit(step("seat-a-party", "check-the-booking"), "| Show the party to the table | yes |\n| Offer a free table | no |", rows.join("\n"))(m);
+};
+const seatOf = (change) => {
+  const { graph: restaurant } = graphOf(tree(change));
+  const g = flowGraphOf(restaurant, restaurant.entities.find((e) => e.type === "flow" && e.name === "Seat a party").id);
+  return { g, l: flowLayoutOf(g) };
+};
+
+// Three answers: one straight on and two below, so two leave by the same side; four: one more that
+// passes over the straight one.
+const three = ["| Offer a free table | no |", "| Wait at the bar | later |", "| Turn the party away | full |"];
+for (const [name, rows] of [["three", three], ["four", ["| Show the party to the table | yes |", ...three]]]) {
+  test(`a question with ${name} answers in one lane gives each answer's name a place of its own`, () => {
+    const { g, l } = seatOf(answers(rows));
+    const named = g.flows.filter((f) => f.name);
+    assert.equal(named.length, rows.length);
+    assert.ok(named.every((f) => g.nodes.find((n) => n.key === f.to).lane === g.lanes[0].key));
+    assert.deepEqual(violationsOf(g, l), []);
+    assert.deepEqual(named.map((f) => l.labels.filter((x) => x.of === f.key).length), named.map(() => 1));
+  });
+}
+
+test("a step that sends to a party and hears back from it shows both names, apart and clear of both lines", () => {
+  // Cook the dishes answers Tell the kitchen, so Tell the kitchen both sends to Cook an order and
+  // hears from it.
+  const { g, l } = seatOf(edit(step("cook-an-order", "cook-the-dishes"), "| Dishes served | |",
+    "| Dishes served | |\n\n## Sends\n\n| Type | Entity | Owner |\n| --- | --- | --- |\n| step | Tell the kitchen | Seat a party |"));
+  const tell = g.nodes.find((n) => n.name === "Tell the kitchen").key;
+  const both = g.messages.filter((m) => m.from === tell || m.to === tell);
+  assert.equal(both.length, 2);
+  assert.ok(both.every((m) => m.name && l.labels.some((x) => x.of === m.key)));
+  assert.deepEqual(violationsOf(g, l), []);
+});
+
+test("the invariants catch two names on one another, a line through a name, and two lines along each other past where they part", () => {
+  const g = flowGraphOf(graph, idOf("flow", "Build a change")), l = flowLayoutOf(g);
+  const moved = (change) => { const c = structuredClone(l); change(c); return violationsOf(g, c); };
+  const [a, b] = l.labels;
+  assert.ok(moved((c) => { Object.assign(c.labels[1], { x: a.x, y: a.y }); }).includes(`the labels of ${a.of} and ${b.of} overlap`));
+  const line = l.lines.find((x) => x.kind === "flow" && x.points.length === 2);
+  const [[x1, y1], [x2]] = line.points;
+  assert.ok(moved((c) => { Object.assign(c.labels[0], { x: Math.min(x1, x2) + 1, y: y1 - 2 }); }).includes(`${line.key} runs through the label of ${a.of}`));
+  // Two lines out of one node share the stretch from it to where they part, and no more: past
+  // the right of the drawing, a pair that share their first stretch, and a pair that part and then
+  // run along each other again.
+  const x = l.width + 100;
+  const out = (key, to, points) => ({ key, kind: "flow", from: "Away", to, back: false, points });
+  const parted = moved((c) => { c.lines.push(out("Up", "A", [[x, 0], [x + 60, 0], [x + 60, -50]]), out("Down", "B", [[x, 0], [x + 100, 0], [x + 100, 50]])); });
+  assert.deepEqual(parted.filter((v) => v.includes("Up") || v.includes("Down")), []);
+  const again = moved((c) => { c.lines.push(out("Near", "A", [[x, 0], [x + 50, 0], [x + 50, 100], [x + 300, 100]]), out("Far", "B", [[x, 0], [x + 100, 0], [x + 100, 100], [x + 300, 100]])); });
+  assert.ok(again.includes("Near and Far run along each other"));
 });

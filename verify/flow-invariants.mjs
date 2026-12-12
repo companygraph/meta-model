@@ -9,6 +9,18 @@ const segments = (points) => points.slice(1).map((p, i) => [points[i], p]);
 const enters = ([[x1, y1], [x2, y2]], b) => Math.max(x1, x2) > b.x && Math.min(x1, x2) < b.x + b.w && Math.max(y1, y2) > b.y && Math.min(y1, y2) < b.y + b.h;
 const span = ([[x1, y1], [x2, y2]]) => (y1 === y2 ? { at: y1, lo: Math.min(x1, x2), hi: Math.max(x1, x2), flat: true } : { at: x1, lo: Math.min(y1, y2), hi: Math.max(y1, y2), flat: false });
 const along = (s, t) => { const a = span(s), b = span(t); return a.flat === b.flat && a.at === b.at && Math.min(a.hi, b.hi) > Math.max(a.lo, b.lo); };
+const same = (p, q) => p[0] === q[0] && p[1] === q[1];
+const towards = (from, to) => [Math.sign(to[0] - from[0]), Math.sign(to[1] - from[1])].join();
+const reach = (from, to) => Math.abs(to[0] - from[0]) + Math.abs(to[1] - from[1]);
+// Two ways that start at one point, each without the run they share from it up to where they part.
+const parted = (p, q) => {
+  let i = 1;
+  while (i < p.length && i < q.length && same(p[i], q[i])) i++;
+  let cut = p[i - 1];
+  const a = p[i], b = q[i];
+  if (a && b && towards(cut, a) === towards(cut, b)) cut = reach(cut, a) <= reach(cut, b) ? a : b;
+  return [[cut, ...p.slice(i)], [cut, ...q.slice(i)]];
+};
 
 export function violationsOf(g, l) {
   const out = [];
@@ -44,11 +56,17 @@ export function violationsOf(g, l) {
     if (line.kind === "flow" && !line.back && line.points.at(-1)[0] <= line.points[0][0]) out.push(`${line.key} does not run to the right`);
   }
   const solid = l.lines.filter((x) => x.kind !== "association");
-  // Two lines that leave one node or reach one node may share the stub that touches it.
+  // Two lines that leave one node or reach one node may share the run that touches it, from that
+  // end up to where they first part, and nothing more.
   solid.forEach((a, i) => solid.slice(i + 1).forEach((b) => {
-    if (a.from === b.from || a.to === b.to) return;
-    if (segments(a.points).some((s) => segments(b.points).some((t) => along(s, t)))) out.push(`${a.key} and ${b.key} run along each other`);
+    let [p, q] = [a.points, b.points];
+    if (a.from === b.from && same(p[0], q[0])) [p, q] = parted(p, q);
+    if (a.to === b.to && same(p.at(-1), q.at(-1))) [p, q] = parted([...p].reverse(), [...q].reverse()).map((r) => r.reverse());
+    if (segments(p).some((s) => segments(q).some((t) => along(s, t)))) out.push(`${a.key} and ${b.key} run along each other`);
   }));
   for (const label of l.labels) for (const b of shapes) if (b.key !== label.of && overlap(label, b)) out.push(`the label of ${label.of} overlaps ${b.key}`);
+  l.labels.forEach((a, i) => l.labels.slice(i + 1).forEach((b) => { if (overlap(a, b)) out.push(`the labels of ${a.of} and ${b.of} overlap`); }));
+  for (const line of l.lines) for (const label of l.labels)
+    if (segments(line.points).some((s) => enters(s, label))) out.push(`${line.key} runs through the label of ${label.of}`);
   return out;
 }
