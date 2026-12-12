@@ -327,3 +327,32 @@ test("a data object in a flow with no steps is held to nothing", () => {
   const f = failures(tree((m) => m.set(`${F}/supplier/flow-data-objects/price-list.md`, m.get(`${F}/seat-a-party/flow-data-objects/seated-party.md`).replace("# Seated party", "# Price list"))));
   assert.deepEqual(f, []);
 });
+
+const SEATING = "model/processes/service/phases/seating.md";
+
+test("a lane that is a seat the phase does not name fails on the step", () => {
+  const f = failures(tree(edit(step("seat-a-party", "hand-out-the-menus"), "lane: Host", "lane: Dishwasher")));
+  assert.equal(only(f, "hand-out-the-menus.md", "Dishwasher", "Seating").length, 1, f.join("\n"));
+});
+
+test("a lane that is a seat the phase names as support passes, and a lane that is no seat passes", () => {
+  assert.deepEqual(failures(tree(edit(step("seat-a-party", "hand-out-the-menus"), "lane: Host", "lane: Cook"))), []);
+  assert.deepEqual(failures(tree(edit(step("seat-a-party", "hand-out-the-menus"), "lane: Host", "lane: Waiter"))), []);
+});
+
+test("a seat the phase is executed by that is no step's lane fails on the flow", () => {
+  const f = failures(tree(edit(SEATING, "executed-by:\n  - Host", "executed-by:\n  - Host\n  - Cook")));
+  assert.equal(only(f, "seat-a-party.md", "Cook", "executed-by").length, 1, f.join("\n"));
+});
+
+test("a deliverable of the phase that no step writes fails on the flow, whether the object is missing or only read", () => {
+  const a = failures(tree(edit(SEATING, "| Seated party |", "| Seated guests |")));
+  assert.equal(only(a, "seat-a-party.md", "Seated guests", "produces").length, 1, a.join("\n"));
+  const b = failures(tree(edit(step("seat-a-party", "show-the-party-to-the-table"), "| Seated party | writes |", "| Seated party | reads |")));
+  assert.equal(only(b, "seat-a-party.md", "Seated party", "produces").length, 1, b.join("\n"));
+});
+
+test("a flow that realizes a whole process is held to neither", () => {
+  const f = failures(tree(edit(step("run-an-evening", "seating"), "kind: Call", "kind: Call\nlane: Dishwasher")));
+  assert.deepEqual(f, []);
+});

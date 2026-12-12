@@ -142,6 +142,35 @@ export type TypeEntry = {
      */
     single?: string;
     /**
+     * What a page that is the inside of an entity of type `is`, named by the one row of its `section` table in `entity` with its owner in `owner`, owes it: each owned page of `lanes.of` whose `lanes.field` names an entity of the type that field declares finds it in one of the realized entity's `among` fields, each value of its `each` field is such a page's `lanes.field`, and each cell of its `produces.section` table's `produces.column` is named in `produces.in` by a page of `produces.of` on a row whose `where.column` is `where.is`; a section with more than one row is `single`'s, a row that does not resolve R4's or R8's, a row of another type no claim, and a lane that names nothing of that type a name held to nothing.
+     */
+    inside?: {
+        section: string;
+        type: string;
+        entity: string;
+        owner: string;
+        is: string;
+        lanes: {
+            of: string;
+            field: string;
+            among: string[];
+            each: string;
+        };
+        produces: {
+            section: string;
+            column: string;
+            of: string;
+            in: {
+                section: string;
+                column: string;
+            };
+            where: {
+                column: string;
+                is: string;
+            };
+        };
+    };
+    /**
      * Where every entity is named by one page of the type at most: in a list field (`field`), or in the `column` of the `section` table, a reference column; with `where`, only rows whose `where.column` cell holds `where.is` count, so one system holds a concept as master while any number read it; with `when`, only pages whose field `via` names an entity carrying `field` with the value `is` count; with `until`, a page whose date field of that name has passed, read as R9 reads an `end`, is not counted.
      */
     once?: ({
@@ -390,6 +419,9 @@ export type Check = {
  * @property {{ places: ({ field: string } | { section: string })[], via: string, by: string, in: string[], always?: string[] }[]} [standsOn] The places, fields written with a value or sections holding a row, that stand only on a page whose `via` entity carries in its enum field `by` a token among `in`, and the tokens in `always` whose pages carry at least one of them; a `via` naming nothing and a token off its list are R4's and R8's findings, and the page waits on them.
  * @property {{ section: string, type: string, entity: string, owner: string, via: string, by: string, lands: string[], or: string }} [sends] The messages a page sends, one to a row of its `section` table naming in `type` the page's own type or its owner's, in `entity` a page or an owner, and in `owner` the owner of a page: each goes to an owner other than the page's own and lands on a page whose `via` entity carries in its enum field `by` a token among `lands`, and every page carrying such a token is named by a row or writes `or`; a row that resolves to nothing is R4's or R8's and counts only as naming every page whose name is its `entity` and, where its `owner` resolves, every page of that owner, a page whose token cannot be read is not judged for where a message lands, and a table off the schema's header is the column check's.
  * @property {string} [single] A section whose table holds one row at most; a table off the schema's header is the column check's and is not read.
+ * @property {{ section: string, type: string, entity: string, owner: string, is: string,
+ *   lanes: { of: string, field: string, among: string[], each: string },
+ *   produces: { section: string, column: string, of: string, in: { section: string, column: string }, where: { column: string, is: string } } }} [inside] What a page that is the inside of an entity of type `is`, named by the one row of its `section` table in `entity` with its owner in `owner`, owes it: each owned page of `lanes.of` whose `lanes.field` names an entity of the type that field declares finds it in one of the realized entity's `among` fields, each value of its `each` field is such a page's `lanes.field`, and each cell of its `produces.section` table's `produces.column` is named in `produces.in` by a page of `produces.of` on a row whose `where.column` is `where.is`; a section with more than one row is `single`'s, a row that does not resolve R4's or R8's, a row of another type no claim, and a lane that names nothing of that type a name held to nothing.
  * @property {({ field: string, when?: { via: string, field: string, is: string }, until?: string } | { section: string, column: string, where?: { column: string, is: string }, when?: { via: string, field: string, is: string }, until?: string })[]} [once] Where every entity is named by one page of the type at most: in a list field (`field`), or in the `column` of the `section` table, a reference column; with `where`, only rows whose `where.column` cell holds `where.is` count, so one system holds a concept as master while any number read it; with `when`, only pages whose field `via` names an entity carrying `field` with the value `is` count; with `until`, a page whose date field of that name has passed, read as R9 reads an `end`, is not counted.
  * @property {{ field: string, when: { via: string, field: string, is: string }, until?: string }} [within] A field that is written only on a page satisfying `when`, and names only an entity that does: the field `via` names an entity carrying `field` with the value `is`; with `until`, a page whose date field of that name has not passed names no entity whose date there has passed, and one whose date has passed is held to `when` all the same.
  * @property {{ field: string, via: string, carries: string, is: string }} [inherits] A field naming an entity of the page's own type whose `via` entity carries `carries: is`, written only on a page whose own `via` entity carries it too; a blank `carries` is not `is`. A page `within` refuses on the same field, and a value R4 or R8 refuses, is that check's and is not read again.
