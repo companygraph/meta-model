@@ -10,6 +10,7 @@ const enters = ([[x1, y1], [x2, y2]], b) => Math.max(x1, x2) > b.x && Math.min(x
 const span = ([[x1, y1], [x2, y2]]) => (y1 === y2 ? { at: y1, lo: Math.min(x1, x2), hi: Math.max(x1, x2), flat: true } : { at: x1, lo: Math.min(y1, y2), hi: Math.max(y1, y2), flat: false });
 const along = (s, t) => { const a = span(s), b = span(t); return a.flat === b.flat && a.at === b.at && Math.min(a.hi, b.hi) > Math.max(a.lo, b.lo); };
 const same = (p, q) => p[0] === q[0] && p[1] === q[1];
+const onBorder = ([x, y], b) => ((x === b.x || x === b.x + b.w) && y >= b.y && y <= b.y + b.h) || ((y === b.y || y === b.y + b.h) && x >= b.x && x <= b.x + b.w);
 const towards = (from, to) => [Math.sign(to[0] - from[0]), Math.sign(to[1] - from[1])].join();
 const reach = (from, to) => Math.abs(to[0] - from[0]) + Math.abs(to[1] - from[1]);
 // Two ways that start at one point, each without the run they share from it up to where they part.
@@ -47,8 +48,22 @@ export function violationsOf(g, l) {
   for (const key of [...g.flows.map((f) => f.key), ...g.messages.map((m) => m.key), ...g.uses.map((u) => u.key),
     ...g.uses.filter((u) => u.access === "both").map((u) => `${u.key}_out`)])
     if (!l.lines.some((x) => x.key === key)) out.push(`${key} has no line`);
+  // A line starts and ends on the border of its ends: a node's, a reference's or the pool's, and
+  // for another party its pool's upper edge.
+  const boxes = new Map([[l.pool.key, l.pool], ...shapes.map((b) => [b.key, b])]);
+  const party = new Set(l.parties.map((b) => b.key));
+  const touches = ([x, y], key) => {
+    const b = boxes.get(key);
+    return Boolean(b) && (party.has(key) ? y === b.y && x >= b.x && x <= b.x + b.w : onBorder([x, y], b));
+  };
+  const drawing = ([x, y]) => x >= 0 && y >= 0 && x <= l.width && y <= l.height;
   for (const line of l.lines) {
     if (line.points.length < 2) out.push(`${line.key} has no way`);
+    else {
+      if (!touches(line.points[0], line.from)) out.push(`${line.key} starts off the border of ${line.from}`);
+      if (!touches(line.points.at(-1), line.to)) out.push(`${line.key} ends off the border of ${line.to}`);
+    }
+    if (!line.points.every(drawing)) out.push(`${line.key} leaves the drawing`);
     for (const s of segments(line.points)) {
       if (s[0][0] !== s[1][0] && s[0][1] !== s[1][1]) out.push(`${line.key} runs at a slant`);
       for (const b of shapes) if (enters(s, b)) out.push(`${line.key} enters ${b.key}`);
@@ -65,6 +80,7 @@ export function violationsOf(g, l) {
     if (segments(p).some((s) => segments(q).some((t) => along(s, t)))) out.push(`${a.key} and ${b.key} run along each other`);
   }));
   for (const label of l.labels) for (const b of shapes) if (b.key !== label.of && overlap(label, b)) out.push(`the label of ${label.of} overlaps ${b.key}`);
+  for (const label of l.labels) if (!drawing([label.x, label.y]) || !drawing([label.x + label.w, label.y + label.h])) out.push(`the label of ${label.of} leaves the drawing`);
   l.labels.forEach((a, i) => l.labels.slice(i + 1).forEach((b) => { if (overlap(a, b)) out.push(`the labels of ${a.of} and ${b.of} overlap`); }));
   for (const line of l.lines) for (const label of l.labels)
     if (segments(line.points).some((s) => enters(s, label))) out.push(`${line.key} runs through the label of ${label.of}`);

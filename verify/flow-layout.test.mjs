@@ -159,7 +159,78 @@ test("the invariants catch two names on one another, a line through a name, and 
   const x = l.width + 100;
   const out = (key, to, points) => ({ key, kind: "flow", from: "Away", to, back: false, points });
   const parted = moved((c) => { c.lines.push(out("Up", "A", [[x, 0], [x + 60, 0], [x + 60, -50]]), out("Down", "B", [[x, 0], [x + 100, 0], [x + 100, 50]])); });
-  assert.deepEqual(parted.filter((v) => v.includes("Up") || v.includes("Down")), []);
+  assert.deepEqual(parted.filter((v) => v.includes("run along")), []);
   const again = moved((c) => { c.lines.push(out("Near", "A", [[x, 0], [x + 50, 0], [x + 50, 100], [x + 300, 100]]), out("Far", "B", [[x, 0], [x + 100, 0], [x + 100, 100], [x + 300, 100]])); });
   assert.ok(again.includes("Near and Far run along each other"));
+});
+
+// A flow graph written out by hand, for shapes neither the example nor the restaurant holds:
+// nodes as [key, element, lane, name], a merge with no name; flows as [from, to, name].
+const drawn = ({ lanes = [], nodes, flows }) => ({
+  flow: { key: "Flow_drawn", id: "drawn", name: "Drawn", tagline: "" },
+  lanes: lanes.map((key) => ({ key, name: key, seat: null })),
+  nodes: nodes.map(([key, element, lane = null, name = key]) => {
+    const gateway = element.endsWith("gateway");
+    return { key, kind: gateway ? "gateway" : "step", element, name, id: gateway ? null : key, tagline: null, lane, calls: null };
+  }),
+  flows: flows.map(([from, to, name = null]) => ({ key: `Sequence_${from}_${to}`, from, to, name })),
+  data: [], uses: [], parties: [], messages: [],
+});
+// The stretch of a line right under a name: a horizontal segment two pixels below it that spans it.
+const under = (line, label) => line.points.slice(1).some((q, i) => {
+  const p = line.points[i];
+  return p[1] === q[1] && p[1] === label.y + label.h + 2 && Math.min(p[0], q[0]) <= label.x && Math.max(p[0], q[0]) >= label.x + label.w;
+});
+
+test("answers from two questions that arrive at one merge each carry their name over a stretch of their own", () => {
+  const g = drawn({
+    nodes: [["s", "start-event"], ["x", "exclusive-gateway", null, "First?"], ["a", "task"], ["b", "task"], ["y", "exclusive-gateway", null, "Second?"],
+      ["c", "task"], ["d", "task"], ["j", "exclusive-gateway", null, null], ["t", "task"], ["e", "end-event"]],
+    flows: [["s", "x"], ["x", "a", "one a"], ["x", "b", "one b"], ["x", "y", "one goes on"], ["x", "j", "from the first question"],
+      ["y", "c", "two c"], ["y", "d", "two d"], ["y", "j", "from the second question"],
+      ["a", "e"], ["b", "e"], ["c", "e"], ["d", "e"], ["j", "t"], ["t", "e"]],
+  });
+  const l = flowLayoutOf(g);
+  assert.deepEqual(violationsOf(g, l), []);
+  for (const key of ["Sequence_x_j", "Sequence_y_j"]) {
+    const label = l.labels.find((x) => x.of === key);
+    assert.ok(under(l.lines.find((x) => x.key === key), label));
+    assert.ok(!l.lines.some((x) => x.key !== key && under(x, label)));
+  }
+});
+
+test("a long answer at a stub in a lower lane keeps its name inside its own lane", () => {
+  const long = "when the booking was found in the book and the guests";
+  const g = drawn({
+    lanes: ["Front", "Desk", "Back"],
+    nodes: [["s", "start-event", "Front"], ["w", "exclusive-gateway", "Front", "Which?"], ["q", "end-event", "Front", "Party leaves the room now"],
+      ["x", "exclusive-gateway", "Desk", "Booked?"], ["a", "task", "Desk"], ["b", "task", "Back"], ["e", "end-event", "Desk"]],
+    flows: [["s", "w"], ["w", "q", "stop"], ["w", "x", "go"], ["x", "a", long], ["x", "b", "no"], ["a", "e"], ["b", "e"]],
+  });
+  const l = flowLayoutOf(g);
+  assert.deepEqual(violationsOf(g, l), []);
+  const label = l.labels.find((x) => x.of === "Sequence_x_a"), lane = l.lanes.find((x) => x.key === "Desk");
+  assert.ok(label.h > 2 * 14 && label.y >= lane.y && label.y + label.h <= lane.y + lane.h);
+});
+
+test("a narrow flow with many named messages to one party grows to hold them, each on the party's edge", () => {
+  // Cook the dishes tells every step of Seat a party, so Cook an order sends it eight named messages.
+  const rows = ["Party arrived", "Check the booking", "Offer a free table", "Show the party to the table", "Hand out the menus", "Tell the kitchen", "Party seated"]
+    .map((name) => `| step | ${name} | Seat a party |`);
+  const { graph: restaurant } = graphOf(tree(edit(step("cook-an-order", "cook-the-dishes"), "| Dishes served | |",
+    ["| Dishes served | |", "", "## Sends", "", "| Type | Entity | Owner |", "| --- | --- | --- |", ...rows].join("\n"))));
+  const g = flowGraphOf(restaurant, restaurant.entities.find((e) => e.type === "flow" && e.name === "Cook an order").id), l = flowLayoutOf(g);
+  const party = g.parties.find((p) => p.name === "Seat a party").key;
+  assert.equal(g.messages.filter((m) => m.from === party || m.to === party).length, 8);
+  assert.deepEqual(violationsOf(g, l), []);
+});
+
+test("the invariants catch a line that ends off its end's border and a line or a name off the drawing", () => {
+  const g = flowGraphOf(graph, idOf("flow", "Build a change")), l = flowLayoutOf(g);
+  const moved = (change) => { const c = structuredClone(l); change(c); return violationsOf(g, c); };
+  const flow = l.lines.find((x) => x.kind === "flow"), message = l.lines.find((x) => x.kind === "message");
+  assert.ok(moved((c) => { c.lines[0].points.at(-1)[0] -= 5; }).includes(`${flow.key} ends off the border of ${flow.to}`));
+  assert.ok(moved((c) => { c.lines.find((x) => x.key === message.key).points.at(-1)[0] = -5; }).includes(`${message.key} leaves the drawing`));
+  assert.ok(moved((c) => { c.lines.find((x) => x.key === message.key).points.at(-1)[1] -= 1; }).includes(`${message.key} ends off the border of ${message.to}`));
+  assert.ok(moved((c) => { c.labels[0].x = c.width; }).includes(`the label of ${l.labels[0].of} leaves the drawing`));
 });
