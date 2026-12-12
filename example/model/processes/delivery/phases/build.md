@@ -24,8 +24,9 @@ An approved specification, and a branch off the platform's main line.
 ### Code
 
 1. Write the failing test, then the change that passes it.
-2. Hand the diff to the Reviewer with the specification beside it.
-3. Resolve every finding, or record why it stands.
+2. Run the suite on the branch.
+3. Hand the diff to the Reviewer with the specification beside it.
+4. Resolve every finding, or record why it stands.
 
 ### Docs
 

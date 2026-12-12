@@ -20,3 +20,4 @@ lane: Build server
 | Data object | Access |
 | --- | --- |
 | Reviewed change | reads |
+| Reviewed change | writes |
