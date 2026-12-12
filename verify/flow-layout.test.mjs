@@ -165,8 +165,9 @@ test("the invariants catch two names on one another, a line through a name, and 
 });
 
 // A flow graph written out by hand, for shapes neither the example nor the restaurant holds:
-// nodes as [key, element, lane, name], a merge with no name; flows as [from, to, name].
-const drawn = ({ lanes = [], nodes, flows }) => ({
+// nodes as [key, element, lane, name], a merge with no name; flows as [from, to, name]; parties
+// and messages as a flow graph has them.
+const drawn = ({ lanes = [], nodes, flows, parties = [], messages = [] }) => ({
   flow: { key: "Flow_drawn", id: "drawn", name: "Drawn", tagline: "" },
   lanes: lanes.map((key) => ({ key, name: key, seat: null })),
   nodes: nodes.map(([key, element, lane = null, name = key]) => {
@@ -174,7 +175,7 @@ const drawn = ({ lanes = [], nodes, flows }) => ({
     return { key, kind: gateway ? "gateway" : "step", element, name, id: gateway ? null : key, tagline: null, lane, calls: null };
   }),
   flows: flows.map(([from, to, name = null]) => ({ key: `Sequence_${from}_${to}`, from, to, name })),
-  data: [], uses: [], parties: [], messages: [],
+  data: [], uses: [], parties, messages,
 });
 // The stretch of a line right under a name: a horizontal segment two pixels below it that spans it.
 const under = (line, label) => line.points.slice(1).some((q, i) => {
@@ -233,4 +234,26 @@ test("the invariants catch a line that ends off its end's border and a line or a
   assert.ok(moved((c) => { c.lines.find((x) => x.key === message.key).points.at(-1)[0] = -5; }).includes(`${message.key} leaves the drawing`));
   assert.ok(moved((c) => { c.lines.find((x) => x.key === message.key).points.at(-1)[1] -= 1; }).includes(`${message.key} ends off the border of ${message.to}`));
   assert.ok(moved((c) => { c.labels[0].x = c.width; }).includes(`the label of ${l.labels[0].of} leaves the drawing`));
+});
+
+// Parties 1 to n, and a flow of a start, one task and an end with messages between them.
+const partiesOf = (n) => Array.from({ length: n }, (_, i) => ({ key: `Party_${i + 1}`, name: `Party ${i + 1}`, id: null }));
+const told = (messages, n) => drawn({
+  nodes: [["s", "message-start-event", null, "Order received"], ["a", "task", null, "Take the order"], ["e", "message-end-event", null, "Order done"]],
+  flows: [["s", "a"], ["a", "e"]], parties: partiesOf(n), messages,
+});
+
+test("an event caught from five parties, or telling six, takes every message within its border", () => {
+  const caught = told(partiesOf(5).map((p, i) => ({ key: `Message_${i}`, from: p.key, to: "s", name: `order from channel ${i + 1}` })), 5);
+  const telling = told(partiesOf(6).map((p, i) => ({ key: `Message_${i}`, from: "e", to: p.key, name: `news for party ${i + 1}` })), 6);
+  for (const g of [caught, telling]) assert.deepEqual(violationsOf(g, flowLayoutOf(g)), []);
+});
+
+test("a task with fourteen messages to and from one party takes every one within its border", () => {
+  const g = told(Array.from({ length: 14 }, (_, i) => (i % 3
+    ? { key: `Message_${i}`, from: "a", to: "Party_1", name: `message number ${i} with a long name` }
+    : { key: `Message_${i}`, from: "Party_1", to: "a", name: `message number ${i} with a long name` })), 1);
+  const l = flowLayoutOf(g);
+  assert.deepEqual(violationsOf(g, l), []);
+  assert.equal(l.labels.filter((x) => x.of.startsWith("Message_")).length, 14);
 });
