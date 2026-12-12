@@ -262,11 +262,16 @@ export type TypeEntry = {
         column: string;
     };
     /**
-     * An entity named by at least `least` entities of the type `by` in their `field`, unless the instance holds fewer than `least` of them.
+     * An entity named by at least `least` entities of the type `by`, in their `field` or, with `section` and `column`, in that column of that section's table, a page once however many rows, unless the instance holds fewer than `least` of them; where the type is owned, only the `by` pages under the same owner count and an owner with fewer than `least` of them holds its entities to nothing.
      */
     gathers?: {
         by: string;
         field: string;
+        least: number;
+    } | {
+        by: string;
+        section: string;
+        column: string;
         least: number;
     };
     /**
@@ -394,7 +399,7 @@ export type Check = {
  * @property {{ section: string, column: string, field: string, is: string, needs: string, when?: { via: string, field: string, is: string } }} [beside] A table that names an entity carrying `field: is` in `column` names one carrying `field: needs` too; with `when`, only on a page whose `when.via` entity carries `when.field: is`. A row whose entity cannot be judged, a cell naming nothing or an entity whose field is missing or off its tokens, is another check's finding, and the page waits on it.
  * @property {{ section: string, column: string, value: string, by: string }} [atMostOne] A table in which at most one distinct `by` entity holds `value` in `column`, so one entity on several rows holding it counts once.
  * @property {{ section: string, by: string, column: string }} [samePer] A table whose rows sharing a value in `by` carry one value in `column`, an enum column: a value outside its tokens is R8's, and a blank one the required-column check's, and neither is compared.
- * @property {{ by: string, field: string, least: number }} [gathers] An entity named by at least `least` entities of the type `by` in their `field`, unless the instance holds fewer than `least` of them.
+ * @property {{ by: string, field: string, least: number } | { by: string, section: string, column: string, least: number }} [gathers] An entity named by at least `least` entities of the type `by`, in their `field` or, with `section` and `column`, in that column of that section's table, a page once however many rows, unless the instance holds fewer than `least` of them; where the type is owned, only the `by` pages under the same owner count and an owner with fewer than `least` of them holds its entities to nothing.
  * @property {{ section: string, by: string, field: string }} [binds] An entity whose table `section` names more than one distinct entity, has no rows, or is named by an entity of the type `by` in its `field`.
  * @property {{ field: string, shares: string[] }} [compensated] A list field naming entities of the page's own type, each of which shares at least one value with the page in one of the list fields `shares`: a control holds another's gap only toward a risk or a rule both answer to. A name that is the page's own fails, since nothing holds its own gap; one that resolves to nothing is R4's and is not read.
  * @property {{ field: string, status: string }} [replaced] The entities another names in `field` all carry one value in `status`, and not the value most entities outside them carry.

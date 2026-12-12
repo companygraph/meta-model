@@ -312,3 +312,18 @@ test("a message whose step is misspelled is R4's alone", () => {
   assert.equal(f.length, 1, f.join("\n"));
   assert.ok(f[0].includes("(R4)"), f[0]);
 });
+
+test("a data object no step of its flow reads or writes fails once", () => {
+  const f = failures(tree(edit(step("seat-a-party", "check-the-booking"), "\n## Data\n\n| Data object | Access |\n| --- | --- |\n| Booking list | reads |\n", "")));
+  assert.equal(only(f, "booking-list.md", "gathers at least 1").length, 1, f.join("\n"));
+});
+
+test("a data object of one flow is not counted for a step of another that names its like", () => {
+  const f = failures(tree((m) => m.set(`${F}/cook-an-order/flow-data-objects/seated-party.md`, m.get(`${F}/seat-a-party/flow-data-objects/seated-party.md`))));
+  assert.equal(only(f, "cook-an-order/flow-data-objects/seated-party.md", "gathers at least 1").length, 1, f.join("\n"));
+});
+
+test("a data object in a flow with no steps is held to nothing", () => {
+  const f = failures(tree((m) => m.set(`${F}/supplier/flow-data-objects/price-list.md`, m.get(`${F}/seat-a-party/flow-data-objects/seated-party.md`).replace("# Seated party", "# Price list"))));
+  assert.deepEqual(f, []);
+});
