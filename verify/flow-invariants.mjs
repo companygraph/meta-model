@@ -87,6 +87,9 @@ export function violationsOf(g, l) {
     if (segments(p).some((s) => segments(q).some((t) => along(s, t)))) out.push(`${a.key} and ${b.key} run along each other`);
   }));
   for (const label of l.labels) for (const b of shapes) if (b.key !== label.of && overlap(label, b)) out.push(`the label of ${label.of} overlaps ${b.key}`);
+  // A data reference's name stands over its own reference: the two boxes overlap across.
+  for (const r of l.refs) for (const label of l.labels.filter((x) => x.of === r.key))
+    if (!(label.x < r.x + r.w && r.x < label.x + label.w)) out.push(`the label of ${r.key} does not stand over it`);
   // A node's name lies inside the node's lane, or inside the pool where the flow has no lanes.
   for (const label of l.labels) {
     const lane = g.nodes.find((x) => x.key === label.of)?.lane;

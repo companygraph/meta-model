@@ -185,6 +185,49 @@ test("a data reference's name that is one long word stands on one line in a box 
   assert.ok(name.w > word.length * 7);
 });
 
+test("the invariants catch a data reference's name that does not stand over it", () => {
+  const g = flowGraphOf(graph, idOf("flow", "Build a change")), l = flowLayoutOf(g);
+  const [ref] = l.refs, moved = structuredClone(l);
+  moved.labels.find((x) => x.of === ref.key).x = ref.x + ref.w;
+  assert.ok(violationsOf(g, moved).includes(`the label of ${ref.key} does not stand over it`));
+});
+
+test("references whose names are long single words each stand under their own name, and their lines run straight down", () => {
+  // Each name is one word of twenty-three letters, wider than its share of the task. Over File
+  // the papers the two stand in a row centred over the task, and each reference stands under its
+  // own name, spread out as far as its line can still run straight down into its share. Over
+  // Check the papers, three such names leave no place in a row where each reference stands more
+  // under its own name than under another's, so the three take a level each, as above an event.
+  const words = ["Abnahmeprotokollentwurf", "Rechnungskorrekturbeleg", "Lieferscheinsammelliste"];
+  const files = tree(written("Check the papers", [
+    { h1: "Papers arrived", tagline: "The papers are on the desk.", kind: "Start", lane: "Desk", leadsTo: ["Check the papers"] },
+    { h1: "Check the papers", tagline: "The desk reads the papers.", kind: "Task", lane: "Desk", leadsTo: ["File the papers"], data: words.map((w) => [w, "reads"]) },
+    { h1: "File the papers", tagline: "The desk files the papers.", kind: "Task", lane: "Desk", leadsTo: ["Papers filed"], data: [[words[0], "writes"], [words[2], "writes"]] },
+    { h1: "Papers filed", tagline: "The papers are filed.", kind: "End", lane: "Desk" },
+  ], words));
+  assert.deepEqual(failures(files), []);
+  const { graph: papers } = graphOf(files);
+  const g = flowGraphOf(papers, papers.entities.find((e) => e.type === "flow" && e.name === "Check the papers").id), l = flowLayoutOf(g);
+  assert.deepEqual(violationsOf(g, l), []);
+  const refsOf = (name) => {
+    const step = g.nodes.find((n) => n.name === name).key;
+    return g.uses.filter((u) => u.node === step).map((u) => l.refs.find((r) => r.use === u.key));
+  };
+  const [check, file] = [refsOf("Check the papers"), refsOf("File the papers")];
+  assert.equal(check.length, 3);
+  assert.equal(file.length, 2);
+  for (const r of [...check, ...file]) {
+    const name = l.labels.find((x) => x.of === r.key), line = l.lines.find((x) => x.key === r.use);
+    assert.ok(name.x < r.x + r.w && r.x < name.x + name.w, `${r.key} stands off its name`);
+    assert.equal(line.points.length, 2);
+    assert.equal(line.points[0][0], line.points[1][0]);
+  }
+  const step = l.nodes.find((n) => n.key === g.nodes.find((x) => x.name === "File the papers").key);
+  assert.equal(file[0].y, file[1].y);
+  assert.ok(file[0].x < step.x + 1 && file[1].x + file[1].w > step.x + step.w - 1);
+  assert.equal(new Set(check.map((r) => r.y)).size, 3);
+});
+
 test("the invariants catch a node that touches its lane's border, or the pool's where there are no lanes", () => {
   const g = flowGraphOf(graph, idOf("flow", "Build a change")), l = flowLayoutOf(g);
   const node = l.nodes.find((n) => g.nodes.find((x) => x.key === n.key).kind === "step");
@@ -226,6 +269,68 @@ for (const [name, rows] of [["three", three], ["four", ["| Show the party to the
     assert.deepEqual(named.map((f) => l.labels.filter((x) => x.of === f.key).length), named.map(() => 1));
   });
 }
+
+// How often a line crosses the sequence flows: a stretch of it across a stretch of theirs, each
+// strictly inside the other.
+const crossingsOf = (l, key) => {
+  const stretches = (points) => points.slice(1).map((q, i) => [points[i], q]);
+  const mine = stretches(l.lines.find((x) => x.key === key).points);
+  let n = 0;
+  for (const f of l.lines.filter((x) => x.kind === "flow")) for (const s of stretches(f.points)) for (const t of mine) {
+    const [flat, upright] = s[0][1] === s[1][1] ? [s, t] : [t, s];
+    if (flat[0][1] !== flat[1][1] || upright[0][0] !== upright[1][0]) continue;
+    const x = upright[0][0], y = flat[0][1];
+    if (x > Math.min(flat[0][0], flat[1][0]) && x < Math.max(flat[0][0], flat[1][0]) && y > Math.min(upright[0][1], upright[1][1]) && y < Math.max(upright[0][1], upright[1][1])) n++;
+  }
+  return n;
+};
+
+test("a message goes down the gap at its step's left where the gap at its right holds a line it would cross", () => {
+  // Take the order stands in the first column with Kitchen opened below it, whose line runs on
+  // through the gap at Take the order's right; nothing runs in the gap at its left.
+  const g = drawn({
+    lanes: ["Front", "Back"],
+    nodes: [["t", "task", "Front", "Take the order"], ["w", "end-event", "Front", "Order taken"], ["u", "start-event", "Back", "Kitchen opened"], ["v", "end-event", "Back", "Kitchen closed"]],
+    flows: [["t", "w"], ["u", "v"]], parties: partiesOf(1), messages: [{ key: "Message_t", from: "t", to: "Party_1", name: "order" }],
+  });
+  const l = flowLayoutOf(g);
+  assert.deepEqual(violationsOf(g, l), []);
+  assert.equal(crossingsOf(l, "Message_t"), 0);
+});
+
+test("a message goes down the gap whose lines it crosses fewer of", () => {
+  // Below Tell the kitchen stands Cook, led to from the left by one line and leading on to the
+  // right by two: down the gap at the right the message would cross two, at the left one.
+  const g = drawn({
+    lanes: ["Front", "Back"],
+    nodes: [["s", "start-event", "Front", "Party arrived"], ["t", "message-throw-event", "Front", "Tell the kitchen"], ["w", "end-event", "Front", "Party told"],
+      ["p", "start-event", "Back", "Kitchen opened"], ["u", "task", "Back", "Cook"], ["x", "end-event", "Back", "Dish served"], ["y", "end-event", "Back", "Dish thrown away"]],
+    flows: [["s", "t"], ["t", "w"], ["p", "u"], ["u", "x"], ["u", "y"]], parties: partiesOf(1), messages: [{ key: "Message_t", from: "t", to: "Party_1", name: "order" }],
+  });
+  const l = flowLayoutOf(g);
+  assert.deepEqual(violationsOf(g, l), []);
+  assert.equal(crossingsOf(l, "Message_t"), 1);
+});
+
+test("in a parallel split into three branches, the message from the step inside the branches crosses one sequence flow, the fewest it can", () => {
+  // Seat a party with branches of one, two and three steps, as the page of drawn flows has it:
+  // Tell the kitchen stands inside a ring of sequence flows, from the split along the hosts' two
+  // steps to the join and back along the waiters' three, so every way down from it crosses one.
+  const { g, l } = seatOf((m) => {
+    for (const [path, text] of steps("seat-a-party", [
+      { h1: "Take the drinks order", tagline: "The host asks what the table drinks.", kind: "Task", lane: "Host", leadsTo: ["Party seated"] },
+      { h1: "Pour the water", tagline: "The waiter pours water for the table.", kind: "Task", lane: "Waiter", leadsTo: ["Bring the bread"] },
+      { h1: "Bring the bread", tagline: "The waiter brings bread to the table.", kind: "Task", lane: "Waiter", leadsTo: ["Light the candle"] },
+      { h1: "Light the candle", tagline: "The waiter lights the table's candle.", kind: "Task", lane: "Waiter", leadsTo: ["Party seated"] },
+    ])) m.set(path, text);
+    edit(step("seat-a-party", "hand-out-the-menus"), "| Party seated |", "| Take the drinks order |")(m);
+    return edit(step("seat-a-party", "show-the-party-to-the-table"), "| Tell the kitchen |", "| Tell the kitchen |\n| Pour the water |")(m);
+  });
+  assert.equal(g.lanes.length, 3);
+  assert.deepEqual(violationsOf(g, l), []);
+  const tell = g.nodes.find((n) => n.name === "Tell the kitchen").key;
+  assert.equal(crossingsOf(l, g.messages.find((m) => m.from === tell).key), 1);
+});
 
 test("a step that sends to a party and hears back from it shows the name of what it sends, clear of both lines", () => {
   // Cook the dishes answers Tell the kitchen, so Tell the kitchen both sends to Cook an order and
@@ -467,8 +572,9 @@ test("random flows the pack's checks pass are drawn with every invariant held, w
   // Several seeds, plain and rich, written into one tree, which the checks read once; every flow
   // they pass is laid out and held to the invariants, and read again from the graph in another
   // order. Seeds 5 and 6 hold two starts that cross to neighboring columns, which once drew two
-  // flows as one line.
-  const RUNS = [[5, 69, false], [6, 56, false], [1003, 8, true]];
+  // flows as one line; the five rich flows of seed 1 carry three to five messages each, to and
+  // from parties in more than one room below the pool.
+  const RUNS = [[5, 69, false], [6, 56, false], [1003, 8, true], [1, 5, true]];
   const flows = RUNS.flatMap(([seed, count, rich]) => randomFlows(seed, count, rich));
   const files = tree((m) => { for (const f of flows) written(f.name, f.pages, f.objects)(m); return m; });
   const failing = new Set(failures(files).map((f) => f.match(/^model\/flows\/(work-\d+-\d+)\//)?.[1] ?? f));
@@ -524,4 +630,20 @@ test("two splits whose answers cross to two merges, every facing top and bottom 
     flows: [["x", "m2"], ["x", "q"], ["y", "m1"], ["y", "r"], ["w", "m1"], ["v", "m2"], ["m1", "n1"], ["m2", "n2"]],
   });
   assert.deepEqual(violationsOf(g, flowLayoutOf(g)), []);
+});
+
+test("a flow turned out of a merge leaves by no side a flow comes in by, and the merge keeps its top", () => {
+  // a leads down into the merge m, which takes it on its top; m and u each lead into the other's
+  // lane in the next column, an X, so the last pass turns m's flow. The side that faces its
+  // target is m's top, where a's flow comes in, so m's flow takes another way.
+  const g = drawn({
+    lanes: ["L0", "L1"],
+    nodes: [["a", "task", "L0"], ["s", "start-event", "L1"], ["u", "task", "L0"], ["m", "exclusive-gateway", "L1", null], ["t", "task", "L1"], ["v", "task", "L0"], ["e", "end-event", "L0"]],
+    flows: [["a", "u"], ["a", "m"], ["s", "m"], ["u", "t"], ["m", "v"], ["t", "e"], ["v", "e"]],
+  });
+  const l = flowLayoutOf(g);
+  assert.deepEqual(violationsOf(g, l), []);
+  const m = l.nodes.find((n) => n.key === "m"), top = [m.x + m.w / 2, m.y];
+  assert.deepEqual(l.lines.find((x) => x.key === "Sequence_a_m").points.at(-1), top);
+  assert.notDeepEqual(l.lines.find((x) => x.key === "Sequence_m_v").points[0], top);
 });
