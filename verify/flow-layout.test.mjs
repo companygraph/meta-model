@@ -5,7 +5,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { flowGraphOf, flowLayoutOf } from "../lib/flow.mjs";
-import { edit, exampleGraph, flowsUnderTest, graphOf, step, steps, tree } from "./flow-fixture.mjs";
+import { F, dataObject, edit, exampleGraph, failures, flow as flowPage, flowsUnderTest, graphOf, step, steps, tree } from "./flow-fixture.mjs";
 import { violationsOf } from "./flow-invariants.mjs";
 
 const graph = exampleGraph();
@@ -236,6 +236,27 @@ test("the invariants catch a line that ends off its end's border and a line or a
   assert.ok(moved((c) => { c.labels[0].x = c.width; }).includes(`the label of ${l.labels[0].of} leaves the drawing`));
 });
 
+test("a flow whose source's row is clear up to the column before its target runs along that row and turns once", () => {
+  // Write the draft leads past one column to Publish in the lane below, and nothing of the upper
+  // lane stands in that column, so the line keeps to Write the draft's row up to the gap before
+  // Publish and goes down there, where it climbed to the band between the lanes before.
+  const g = drawn({
+    lanes: ["Upper", "Lower"],
+    nodes: [["s", "start-event", "Upper"], ["w", "task", "Upper", "Write the draft"], ["c", "task", "Lower", "Check the draft"],
+      ["k", "task", "Lower", "Keep the draft"], ["p", "task", "Lower", "Publish"], ["e", "end-event", "Lower"]],
+    flows: [["s", "w"], ["s", "c"], ["c", "k"], ["k", "p"], ["w", "p"], ["p", "e"]],
+  });
+  const l = flowLayoutOf(g);
+  assert.deepEqual(violationsOf(g, l), []);
+  const box = (key) => l.nodes.find((n) => n.key === key);
+  const [w, k, p] = ["w", "k", "p"].map(box), mid = w.y + w.h / 2;
+  const points = l.lines.find((x) => x.key === "Sequence_w_p").points;
+  assert.equal(points.length, 4);
+  assert.deepEqual(points[0], [w.x + w.w, mid]);
+  assert.equal(points[1][1], mid);
+  assert.ok(points[1][0] > k.x + k.w && points[1][0] < p.x);
+});
+
 // Parties 1 to n, and a flow of a start, one task and an end with messages between them.
 const partiesOf = (n) => Array.from({ length: n }, (_, i) => ({ key: `Party_${i + 1}`, name: `Party ${i + 1}`, id: null }));
 const told = (messages, n) => drawn({
@@ -256,4 +277,104 @@ test("a task with fourteen messages to and from one party takes every one within
   const l = flowLayoutOf(g);
   assert.deepEqual(violationsOf(g, l), []);
   assert.equal(l.labels.filter((x) => x.of.startsWith("Message_")).length, 14);
+});
+
+// A flow of the restaurant's tree written anew: its page, its data objects and its steps, under
+// a folder named from its name.
+const written = (name, pages, objects = []) => (m) => {
+  const dir = name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  m.set(`${F}/${dir}/${dir}.md`, flowPage({ h1: name, tagline: "A flow the layout is held to." }));
+  if (!objects.length) m.set(`${F}/${dir}/flow-data-objects/README.md`, "# flow-data-objects\n\n> Nothing yet.\n");
+  for (const o of objects) m.set(`${F}/${dir}/flow-data-objects/${o.toLowerCase().replace(/ /g, "-")}.md`, dataObject({ h1: o, tagline: "What the work keeps." }));
+  for (const [path, text] of steps(dir, pages)) m.set(path, text);
+  return m;
+};
+
+test("two desks that each send one answer to the other's merge draw the two answers as two lines", () => {
+  // Each desk asks a question, and one answer of each crosses to the merge before the other
+  // desk's next step, so the two answers run along one band between the desks, the one down and
+  // the other up, at both of its ends.
+  const files = tree(written("Sort the post", [
+    { h1: "Letter arrived", tagline: "A letter is in the box.", kind: "Start", lane: "Front desk", leadsTo: ["Read the letter"] },
+    { h1: "Read the letter", tagline: "The front desk reads the letter.", kind: "Task", lane: "Front desk", question: "For the back office?",
+      leadsTo: [["File the letter", "no"], ["Answer the parcel note", "yes"]] },
+    { h1: "File the letter", tagline: "The letter goes in the file.", kind: "Task", lane: "Front desk", leadsTo: ["Letter filed"] },
+    { h1: "Letter filed", tagline: "The letter is in the file.", kind: "End", lane: "Front desk" },
+    { h1: "Parcel arrived", tagline: "A parcel is at the back door.", kind: "Start", lane: "Back office", leadsTo: ["Open the parcel"] },
+    { h1: "Open the parcel", tagline: "The back office opens the parcel.", kind: "Task", lane: "Back office", question: "For the front desk?",
+      leadsTo: [["Answer the parcel note", "no"], ["File the letter", "yes"]] },
+    { h1: "Answer the parcel note", tagline: "The back office answers the note in the parcel.", kind: "Task", lane: "Back office", leadsTo: ["Note answered"] },
+    { h1: "Note answered", tagline: "The note is answered.", kind: "End", lane: "Back office" },
+  ]));
+  assert.deepEqual(failures(files), []);
+  const { graph: sorted } = graphOf(files);
+  const g = flowGraphOf(sorted, sorted.entities.find((e) => e.type === "flow" && e.name === "Sort the post").id);
+  assert.equal(g.lanes.length, 2);
+  assert.deepEqual(violationsOf(g, flowLayoutOf(g)), []);
+});
+
+// A generator of numbers from a seed, the same on every run and every machine (mulberry32).
+const numbers = (seed) => {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(s ^ (s >>> 15), s | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+
+test("random flows the pack's checks pass are drawn with every invariant held, whatever order the graph is in", () => {
+  // Flows of five to eighteen steps in one to four lanes: each step leads to the next, many also
+  // further on or back, on a question or a parallel split; some have a second start that joins
+  // the path halfway, some steps read and write data and some send to a customer. All are written
+  // into one tree, which the checks read once, and every flow they pass is laid out and held to
+  // the invariants, and read again from the graph in another order.
+  const random = numbers(1), below = (n) => Math.floor(random() * n);
+  const LANES = ["Desk", "Expert", "Finance", "Warehouse"], OBJECTS = ["Order", "Invoice", "Delivery note"], COUNT = 100;
+  const names = Array.from({ length: COUNT }, (_, k) => `Work ${String(k).padStart(3, "0")}`);
+  const files = tree((m) => {
+    for (const name of names) {
+      const n = 5 + below(14), lanes = LANES.slice(0, 1 + below(4)), objects = new Set(), second = random() < 0.3 ? 2 + below(n - 3) : 0;
+      const stepName = (i) => (i === 0 ? "Work arrived" : i === n - 1 ? "Work done" : i === n ? "More work arrived" : `Do part ${String(i).padStart(2, "0")}`);
+      const pages = Array.from({ length: n }, (_, i) => {
+        const p = { h1: stepName(i), tagline: "A part of the work.", kind: i === 0 ? "Start" : i === n - 1 ? "End" : "Task", lane: lanes[below(lanes.length)] };
+        if (i === n - 1) return p;
+        const targets = new Set([i + 1]);
+        if (i > 0 && random() < 0.6) for (let j = 1 + below(2); j > 0; j--) targets.add(random() < 0.3 && i > 2 ? 1 + below(i - 1) : Math.min(n - 1, i + 2 + below(4)));
+        const list = [...targets];
+        if (list.length === 1) p.leadsTo = [stepName(list[0])];
+        else if (random() < 0.75) Object.assign(p, { question: `Is part ${i} good?`, leadsTo: list.map((t, j) => [stepName(t), ["yes", "no", "later"][j]]) });
+        else Object.assign(p, { split: "parallel", leadsTo: list.map(stepName) });
+        if (i > 0 && random() < 0.3) {
+          const named = [...new Set(Array.from({ length: 1 + below(3) }, () => OBJECTS[below(OBJECTS.length)]))];
+          for (const o of named) objects.add(o);
+          p.data = named.map((o) => [o, random() < 0.5 ? "reads" : "writes"]);
+        }
+        if (i > 0 && random() < 0.1) p.messageTo = "Customer";
+        return p;
+      });
+      if (second) pages.push({ h1: stepName(n), tagline: "More work comes in.", kind: "Start", lane: lanes[below(lanes.length)], leadsTo: [stepName(second)] });
+      written(name, pages, [...objects])(m);
+    }
+    return m;
+  });
+  const failing = new Set(failures(files).map((f) => f.match(/^model\/flows\/(work-\d+)\//)?.[1] ?? f));
+  const { graph } = graphOf(files);
+  const shuffle = (list) => {
+    const out = [...list];
+    for (let i = out.length - 1; i > 0; i--) { const j = below(i + 1); [out[i], out[j]] = [out[j], out[i]]; }
+    return out;
+  };
+  const shuffled = { ...graph, entities: shuffle(graph.entities), edges: shuffle(graph.edges) };
+  const kept = names.filter((name) => !failing.has(name.toLowerCase().replace(/ /g, "-")));
+  assert.ok(kept.length > COUNT / 2, `${kept.length} of ${COUNT} flows pass the checks`);
+  const broken = [];
+  for (const name of kept) {
+    const id = graph.entities.find((e) => e.type === "flow" && e.name === name).id, g = flowGraphOf(graph, id);
+    const found = violationsOf(g, flowLayoutOf(g));
+    if (found.length) broken.push(`${name}: ${found[0]}`);
+    assert.deepEqual(flowGraphOf(shuffled, id), g, name);
+  }
+  assert.deepEqual(broken, []);
 });

@@ -173,4 +173,4 @@ const flowsUnderTest = () => {
   ];
 };
 
-export { tree, edit, F, K, step, kind, flow, steps, nothingYet, PACKS, failures, only, graphOf, exampleGraph, flowsUnderTest };
+export { tree, edit, F, K, step, kind, flow, steps, dataObject, nothingYet, PACKS, failures, only, graphOf, exampleGraph, flowsUnderTest };
