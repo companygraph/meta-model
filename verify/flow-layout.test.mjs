@@ -44,11 +44,18 @@ test("a flow with no start, a step that leads to itself and two steps that lead 
     edit(step("seat-a-party", "offer-a-free-table"), "| Show the party to the table |", "| Hand out the menus |")(m);
     return m;
   }, "Seat a party");
-  // Each edit did what it says: no start is left, and the other two close a circle, a flow to a
-  // node the walk met no later than the node it leaves.
+  // Each edit did what it says: no start is left; Cook an order, which had no circle, closes one,
+  // a flow to a node the walk met no later than the node it leaves; and the two steps lead to
+  // each other, each through the merge the other one's second way in puts before it.
   assert.ok(!noStart.fg.nodes.some((n) => n.element.endsWith("start-event")));
   const circles = ({ fg }) => fg.flows.some((f) => fg.nodes.findIndex((n) => n.key === f.to) <= fg.nodes.findIndex((n) => n.key === f.from));
-  assert.ok(circles(itself) && circles(eachOther));
+  assert.ok(circles(itself));
+  const { nodes, flows } = eachOther.fg;
+  const keyOf = (name) => nodes.find((n) => n.name === name).key;
+  const merge = (key) => nodes.find((n) => n.key === key).kind === "gateway";
+  const leads = (from, to) => flows.some((f) => f.from === keyOf(from)
+    && (f.to === keyOf(to) || (merge(f.to) && flows.some((h) => h.from === f.to && h.to === keyOf(to)))));
+  assert.ok(leads("Hand out the menus", "Offer a free table") && leads("Offer a free table", "Hand out the menus"));
   for (const { fg, l } of [noStart, itself, eachOther]) {
     assert.deepEqual(violationsOf(fg, l), []);
     assert.equal(l.nodes.length, fg.nodes.length);
