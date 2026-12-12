@@ -247,3 +247,23 @@ test("a flow that names two things it is the inside of fails once", () => {
   assert.equal(only(f, "seat-a-party.md", "## Realizes", "one at most").length, 1, f.join("\n"));
   assert.equal(f.length, 1);
 });
+
+test("calls on a step that is no call fails, and a call without calls fails", () => {
+  const a = failures(tree(edit(step("cook-an-order", "cook-the-dishes"), "lane: Cook", "lane: Cook\ncalls: Seat a party")));
+  assert.equal(only(a, "cook-the-dishes.md", "`calls`", "stands only on").length, 1, a.join("\n"));
+  const b = failures(tree(edit(step("run-an-evening", "seating"), "calls: Seat a party\n", "")));
+  assert.equal(only(b, "seating.md", "call-activity", "carries none of").length, 1, b.join("\n"));
+});
+
+test("a start that sends, and a task that says who its message is from, each fail", () => {
+  const a = failures(tree(edit(step("run-an-evening", "doors-opened"), "kind: Start", "kind: Start\nmessage-to: Guest")));
+  assert.equal(only(a, "doors-opened.md", "`message-to`", "stands only on").length, 1, a.join("\n"));
+  const b = failures(tree(edit(step("cook-an-order", "cook-the-dishes"), "lane: Cook", "lane: Cook\nmessage-from: Guest")));
+  assert.equal(only(b, "cook-the-dishes.md", "`message-from`", "stands only on").length, 1, b.join("\n"));
+});
+
+test("a message end that names nobody it sends to fails, and a task may send or not", () => {
+  const f = failures(tree(edit(step("cook-an-order", "dishes-served"), "message-to: Guest\n", "")));
+  assert.equal(only(f, "dishes-served.md", "carries none of").length, 1, f.join("\n"));
+  assert.deepEqual(failures(tree(edit(step("cook-an-order", "cook-the-dishes"), "lane: Cook", "lane: Cook\nmessage-to: Guest"))), []);
+});

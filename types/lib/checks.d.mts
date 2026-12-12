@@ -111,6 +111,20 @@ export type TypeEntry = {
         split: string;
     };
     /**
+     * The places, fields written with a value or sections holding a row, that stand only on a page whose `via` entity carries in its enum field `by` a token among `in`, and the tokens in `always` whose pages carry at least one of them; a `via` naming nothing and a token off its list are R4's and R8's findings, and the page waits on them.
+     */
+    standsOn?: {
+        places: ({
+            field: string;
+        } | {
+            section: string;
+        })[];
+        via: string;
+        by: string;
+        in: string[];
+        always?: string[];
+    }[];
+    /**
      * A section whose table holds one row at most; a table off the schema's header is the column check's and is not read.
      */
     single?: string;
@@ -355,6 +369,7 @@ export type Check = {
  * @property {{ section: string, column: string, from: { section: string, column: string } }} [branches] A table whose labels each begin with a label of the `from` table's column and go on with one lowercase letter: an extension `2a` branches from step `2`. A label that is no token is the label check's and is not read here.
  * @property {{ section: string, column: string, via: string, by: string, starts: string[], ends: string[], closed: string[], join: string }} [path] The path the pages of one owner draw along the `column` of their `section` table, each page's `via` entity carrying in its enum field `by` a token that makes the page a start (`starts`) or an end (`ends`), with the fields an end never carries (`closed`) and the field that waits for every page leading in (`join`); a `via` naming nothing, a token off its list and a row naming no page of the owner are R4's, R8's and R5's findings, and the owner's path waits on them.
  * @property {{ section: string, column: string, question: string, split: string }} [splits] How a page's `section` table splits its path: the page writes its `question` field and each row answers it in `column`, one answer to a row, or writes its `split` field and every row is taken, never both and never neither where the table has more than one row; a table off the schema's header is the column check's and is not read.
+ * @property {{ places: ({ field: string } | { section: string })[], via: string, by: string, in: string[], always?: string[] }[]} [standsOn] The places, fields written with a value or sections holding a row, that stand only on a page whose `via` entity carries in its enum field `by` a token among `in`, and the tokens in `always` whose pages carry at least one of them; a `via` naming nothing and a token off its list are R4's and R8's findings, and the page waits on them.
  * @property {string} [single] A section whose table holds one row at most; a table off the schema's header is the column check's and is not read.
  * @property {({ field: string, when?: { via: string, field: string, is: string }, until?: string } | { section: string, column: string, where?: { column: string, is: string }, when?: { via: string, field: string, is: string }, until?: string })[]} [once] Where every entity is named by one page of the type at most: in a list field (`field`), or in the `column` of the `section` table, a reference column; with `where`, only rows whose `where.column` cell holds `where.is` count, so one system holds a concept as master while any number read it; with `when`, only pages whose field `via` names an entity carrying `field` with the value `is` count; with `until`, a page whose date field of that name has passed, read as R9 reads an `end`, is not counted.
  * @property {{ field: string, when: { via: string, field: string, is: string }, until?: string }} [within] A field that is written only on a page satisfying `when`, and names only an entity that does: the field `via` names an entity carrying `field` with the value `is`; with `until`, a page whose date field of that name has not passed names no entity whose date there has passed, and one whose date has passed is held to `when` all the same.
