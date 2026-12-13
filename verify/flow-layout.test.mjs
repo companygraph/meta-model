@@ -1008,6 +1008,70 @@ test("the invariants catch a message along a data line, and a message that ends 
     .includes(`${message.key} and ${line.key} run along each other`));
 });
 
+test("a message passes no name of its own step's way out, at its bottom or at its top", () => {
+  // Pages the pack's checks refuse for one reason only, a When on a single Leads to row (R16),
+  // which the writer still draws. In Write the work, Write it has one named way out that falls to
+  // the next column and sends to the one party, below; the last pass turns that flow, and its
+  // bottom holds the message. In Swap the desks, Open the parcel has one named way out that climbs
+  // across Read the letter's, and sends to the first of two parties, above; the last pass turns
+  // that flow, and its top holds the message. A turned flow takes no side where a message ends.
+  const long = "when the supplier of spare parts and tools has not answered by the end of the second week";
+  const when = "when the parcel note asks for an answer by return";
+  const cases = [
+    ["Write the work", [
+      { h1: "Work arrived", tagline: "Work comes in.", kind: "Start", lane: "Desk", leadsTo: ["Check it"] },
+      { h1: "Check it", tagline: "The desk checks it.", kind: "Task", lane: "Desk", leadsTo: ["Ask the expert"] },
+      { h1: "Ask the expert", tagline: "The expert is asked.", kind: "Task", lane: "Expert", question: "Is it ready?",
+        leadsTo: [["Do it", long], ["Wait", "only if the expert asks for it"], ["Write it", "yes"]] },
+      { h1: "Do it", tagline: "The expert does it.", kind: "Task", lane: "Expert", leadsTo: ["Work done"] },
+      { h1: "Wait", tagline: "The expert waits.", kind: "Message catch", lane: "Expert", messageFrom: "Customer", leadsTo: ["Check it"] },
+      { h1: "Write it", tagline: "The desk writes it.", kind: "Task", lane: "Desk", leadsTo: [["Work written", long]], messageTo: "Customer" },
+      { h1: "Work done", tagline: "It is done.", kind: "End", lane: "Desk" },
+      { h1: "Work written", tagline: "It is written.", kind: "End", lane: "Expert" },
+    ], "write-it", "work-written"],
+    ["Swap the desks", [
+      { h1: "Letter arrived", tagline: "A letter is in the box.", kind: "Start", lane: "Front desk", leadsTo: ["Read the letter"] },
+      { h1: "Read the letter", tagline: "The front desk reads the letter.", kind: "Task", lane: "Front desk", leadsTo: [["Answer the parcel", when]], messageTo: "Bank" },
+      { h1: "File the parcel", tagline: "The front desk files the parcel.", kind: "Task", lane: "Front desk", leadsTo: ["Letter filed"], messageTo: "Customer" },
+      { h1: "Letter filed", tagline: "The letter is in the file.", kind: "End", lane: "Front desk" },
+      { h1: "Parcel arrived", tagline: "A parcel is at the back door.", kind: "Start", lane: "Back office", leadsTo: ["Open the parcel"] },
+      { h1: "Open the parcel", tagline: "The back office opens the parcel.", kind: "Task", lane: "Back office", leadsTo: [["File the parcel", when]], messageTo: "Bank" },
+      { h1: "Answer the parcel", tagline: "The back office answers the note in the parcel.", kind: "Task", lane: "Back office", leadsTo: ["Parcel answered"] },
+      { h1: "Parcel answered", tagline: "The parcel is answered.", kind: "End", lane: "Back office" },
+    ], "open-the-parcel", "file-the-parcel"],
+  ];
+  for (const [name, pages, from, to] of cases) {
+    const files = tree((m) => { m.set(`${K}/message-catch.md`, kind("Message catch", "message-catch-event")); return written(name, pages)(m); });
+    assert.ok(failures(files).every((x) => !x.includes(name.toLowerCase().replace(/ /g, "-")) || x.includes("asks no `question`")), name);
+    const { graph: pageGraph } = graphOf(files);
+    const g = flowGraphOf(pageGraph, pageGraph.entities.find((e) => e.type === "flow" && e.name === name).id), l = flowLayoutOf(g);
+    assert.deepEqual(violationsOf(g, l), [], name);
+    const flow = g.flows.find((f) => f.from.endsWith(from) && f.to.endsWith(to)), step = l.nodes.find((n) => n.key === flow.from);
+    const [[, y]] = l.lines.find((x) => x.key === flow.key).points;
+    assert.ok(y !== step.y && y !== step.y + step.h, `${name}: the named way out leaves by a side that holds a message`);
+  }
+});
+
+test("a message to a party below passes no name of its step's turned way out, in a drawn graph", () => {
+  // The re-review's graph: Write it has two references, sends to and hears from the party above,
+  // sends to the party below, and has one named way out that the last pass turns down.
+  const long = "when the supplier of spare parts and tools has not answered by the end of the second week";
+  const g = {
+    ...drawn({
+      lanes: ["Desk", "Expert"],
+      nodes: [["s", "start-event", "Desk", "Work arrived"], ["m", "exclusive-gateway", "Desk", null], ["a", "task", "Desk", "Check it"], ["x", "exclusive-gateway", "Expert", "Is it ready?"],
+        ["b", "task", "Expert", "Do it"], ["c", "message-catch-event", "Expert", "Wait"], ["w", "task", "Desk", "Write it"], ["e", "end-event", "Desk", "Work done"], ["f", "end-event", "Expert", "Work written"]],
+      flows: [["s", "m"], ["m", "a"], ["a", "x"], ["x", "b", long], ["x", "c", "only if the expert asks for it"], ["x", "w", "yes"], ["b", "e"], ["c", "m"], ["w", "f", long]],
+      parties: [{ key: "Party_1", name: "Customer", id: null }, { key: "Party_2", name: "Supplier", id: null }],
+      messages: [["Message_w0", "Party_1", "w", null], ["Message_w1", "w", "Party_1", null], ["Message_wd", "w", "Party_2", "down"], ["Message_c", "Party_2", "c", null], ["Message_a", "a", "Party_1", null]]
+        .map(([key, from, to, name]) => ({ key, from, to, name })),
+    }),
+    data: [{ key: "Data_0", id: "d0", name: "Order" }, { key: "Data_1", id: "d1", name: "Invoice" }],
+    uses: [{ key: "Use_w_0", node: "w", data: "Data_0", access: "writes" }, { key: "Use_w_1", node: "w", data: "Data_1", access: "both" }],
+  };
+  assert.deepEqual(violationsOf(g, flowLayoutOf(g)), []);
+});
+
 test("a flow with one other party draws it below the pool as before, byte for byte", () => {
   // The example's three flows each have one other party, and their files are kept beside the tests.
   for (const slug of ["build-a-change", "publish-a-release", "credit-a-charge"]) {
