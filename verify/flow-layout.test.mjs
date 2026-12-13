@@ -843,12 +843,19 @@ test("where the step that leads back cannot stand over the node, the step that l
   assert.deepEqual(l.lines.find((y) => y.key === "Sequence_x_a").points[0], [x.x + x.w / 2, x.y]);
 });
 
-test("the invariants catch a sequence flow that ends left of where it starts", () => {
+test("the invariants catch a sequence flow that ends left of where it starts, or at its x by more than one stretch", () => {
   const g = flowGraphOf(graph, idOf("flow", "Build a change")), l = flowLayoutOf(g);
   const line = l.lines.find((x) => x.kind === "flow" && !x.back), moved = structuredClone(l);
   const points = moved.lines.find((x) => x.key === line.key).points, [x0] = points[0];
   points.splice(0, points.length, ...points.map(([, y], i) => [i === 0 ? x0 : x0 - 1, y]));
   assert.ok(violationsOf(g, moved).includes(`${line.key} ends left of where it starts`));
+  // A flow that comes back to its start's x by a way of three stretches is named; one straight up
+  // or down is not.
+  const round = structuredClone(l), [[x, y]] = line.points;
+  round.lines.find((z) => z.key === line.key).points = [[x, y], [x + 20, y], [x + 20, y - 30], [x, y - 30]];
+  assert.ok(violationsOf(g, round).includes(`${line.key} ends above or below where it starts but is not one vertical stretch`));
+  const yes = l.lines.find((z) => z.points.length === 2 && z.kind === "flow" && z.points[0][0] === z.points[1][0]);
+  assert.ok(yes && !violationsOf(g, l).some((v) => v.startsWith(yes.key)));
 });
 
 test("a long answer that alone reaches a step keeps its name in the room above the step's row, clear of the band", () => {
