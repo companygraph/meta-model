@@ -574,11 +574,14 @@ const numbers = (seed) => {
 // start that may catch a message from an outside party, a step that sends to another flow, a
 // step that reads and writes one object, and an object named by one long word. Those with many
 // parties are rich and more: some steps catch a message, and tasks send to steps that catch in
-// the flows before them, so a step can hear from several parties at once. Each flow is named
-// `Work <seed>-<k>`, and the same seed gives the same flows in the same order.
-/** @param {number} seed @param {number} count @param {"plain" | "rich" | "parties"} mode */
+// the flows before them, so a step can hear from several parties at once. The long ones have
+// many parties and give some answers of three lines, which arrive beside steps that have data and
+// send to the party above. Each flow is named `Work <seed>-<k>`, and the same seed gives the same
+// flows in the same order.
+/** @param {number} seed @param {number} count @param {"plain" | "rich" | "parties" | "long"} mode */
 const randomFlows = (seed, count, mode) => {
-  const rich = mode !== "plain", parties = mode === "parties";
+  const rich = mode !== "plain", parties = mode === "parties" || mode === "long", long = mode === "long";
+  const LONG = ["when the customer has not paid yet", "maybe when the order is not complete yet", "only if the expert asks for it"];
   const random = numbers(seed), below = (n) => Math.floor(random() * n);
   const LANES = ["Desk", "Expert", "Finance", "Warehouse", "Legal"].slice(0, rich ? 5 : 4);
   const OBJECTS = ["Order", "Invoice", "Delivery note", "Specificationsdocument"].slice(0, rich ? 4 : 3);
@@ -594,7 +597,7 @@ const randomFlows = (seed, count, mode) => {
       if (i > 0 && random() < 0.6) for (let j = 1 + below(2); j > 0; j--) targets.add(random() < 0.3 && i > 2 ? 1 + below(i - 1) : Math.min(n - 1, i + 2 + below(4)));
       const list = [...targets];
       if (list.length === 1) p.leadsTo = [stepName(list[0])];
-      else if (random() < 0.75) Object.assign(p, { question: `Is part ${i} good?`, leadsTo: list.map((t, j) => [stepName(t), ["yes", "no", "later"][j]]) });
+      else if (random() < 0.75) Object.assign(p, { question: `Is part ${i} good?`, leadsTo: list.map((t, j) => [stepName(t), long && random() < 0.4 ? LONG[j] : ["yes", "no", "later"][j]]) });
       else Object.assign(p, { split: "parallel", leadsTo: list.map(stepName) });
       if (i > 0 && random() < 0.3) {
         const named = [...new Set(Array.from({ length: 1 + below(3) }, () => OBJECTS[below(OBJECTS.length)]))];
@@ -638,8 +641,10 @@ test("random flows the pack's checks pass are drawn with every invariant held, w
   // neighboring columns, Work 5-068 and Work 6-055, which once drew two flows as one line; the
   // five rich flows of seed 1 carry three to five messages each, to and from parties in more than
   // one room below the pool; in the eight flows of seed 10 the first hears from the seven after
-  // it, two messages from one party at one step, which once drew two messages as one line.
-  const RUNS = [[5, 69, "plain", 49], [6, 56, "plain", 36], [1003, 8, "rich", 0], [1, 5, "rich", 0], [10, 8, "parties", 0]];
+  // it, two messages from one party at one step, which once drew two messages as one line; in the
+  // eight flows of seed 156 with long answers, Work 156-001 once drew a message to the party above
+  // through an answer's name of three lines.
+  const RUNS = [[5, 69, "plain", 49], [6, 56, "plain", 36], [1003, 8, "rich", 0], [1, 5, "rich", 0], [10, 8, "parties", 0], [156, 8, "long", 0]];
   const flows = RUNS.flatMap(([seed, count, mode, from]) => randomFlows(seed, count, mode).slice(from));
   const files = tree((m) => { m.set(`${K}/message-catch.md`, kind("Message catch", "message-catch-event")); for (const f of flows) written(f.name, f.pages, f.objects)(m); return m; });
   const failing = new Set(failures(files).map((f) => f.match(/^model\/flows\/(work-\d+-\d+)\//)?.[1] ?? f));
@@ -916,6 +921,34 @@ test("a step with data sends to the party above from its top, past its reference
   for (const r of l.refs) {
     const q = lq.refs.find((x) => x.key === r.key);
     assert.deepEqual([r.x - step.x, step.y - r.y], [q.x - sq.x, sq.y - q.y], r.key);
+  }
+});
+
+test("a message to the party above passes no name on its way from under a step's references to the gap", () => {
+  // Write it has two references and sends to Customer, the first of two parties, so its message
+  // runs along the room under the references into a gap. "only if the expert asks for it", three
+  // lines, arrives at its left and reaches above its row; with a name of three lines on its own
+  // way out, the gap at its right holds one too, and the message passes above both, its
+  // references raised over it; with only the name at its right, it takes the gap at its left.
+  const of = (arriving, leaving) => drawn({
+    lanes: ["Desk", "Expert"],
+    nodes: [["s", "start-event", "Desk", "Work arrived"], ["m", "exclusive-gateway", "Desk", null], ["a", "task", "Desk", "Check it"], ["x", "exclusive-gateway", "Desk", "Is it ready?"],
+      ["b", "task", "Expert", "Do it"], ["c", "message-catch-event", "Expert", "Wait"], ["w", "task", "Expert", "Write it"], ["e", "end-event", "Expert", "Work done"], ["f", "end-event", "Expert", "Work written"]],
+    flows: [["s", "m"], ["m", "a"], ["a", "x"], ["x", "b", "yes"], ["x", "c", "no"], ["x", "w", arriving], ["b", "e"], ["c", "m"], ["w", "f", leaving]],
+    parties: [{ key: "Party_1", name: "Customer", id: null }, { key: "Party_2", name: "Supplier", id: null }],
+    messages: [{ key: "Message_w", from: "w", to: "Party_1", name: null }, { key: "Message_c", from: "Party_2", to: "c", name: null }],
+  });
+  const data = { data: [{ key: "Data_a", id: "a", name: "Order" }, { key: "Data_b", id: "b", name: "Invoice" }],
+    uses: [{ key: "Use_w_a", node: "w", data: "Data_a", access: "writes" }, { key: "Use_w_b", node: "w", data: "Data_b", access: "writes" }] };
+  const leaving = "when the order is complete at last";
+  for (const [arriving, side] of [["only if the expert asks for it", "above"], ["later", "left"]]) {
+    const g = { ...of(arriving, leaving), ...data }, l = flowLayoutOf(g);
+    assert.deepEqual(violationsOf(g, l), [], arriving);
+    const step = l.nodes.find((n) => n.key === "w"), [, [, y], [x]] = l.lines.find((z) => z.key === "Message_w").points;
+    const names = l.labels.filter((z) => z.of === "Sequence_x_w" || z.of === "Sequence_w_f");
+    if (side === "above") assert.ok(names.every((z) => y < z.y), `${y} under a name`);
+    else assert.ok(x < step.x, `${x} not left of the step`);
+    for (const r of l.refs) assert.ok(r.y + r.h < y, `${r.key} stands on the message`);
   }
 });
 
