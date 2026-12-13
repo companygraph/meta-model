@@ -1029,6 +1029,7 @@ test("a process with no phases folder fails, and the finding names the section t
   assert.deepEqual(missing(delivery(["tracks"])), ["model/processes/delivery/ is missing phases/ — process's schema requires ## Phases, which lists it"]);
   assert.deepEqual(missing(delivery(["phases"])), ["model/processes/delivery/ is missing tracks/ — process's schema requires ## Tracks, which lists it"]);
 });
+
 // One cause is one finding. A qualifier or a reference that names no entity of its type at all is
 // R4's to report, that it resolves nowhere; the owner check speaks only of a name that does
 // resolve and belongs to another owner. Found in the plugin, where a blank-named period showed
