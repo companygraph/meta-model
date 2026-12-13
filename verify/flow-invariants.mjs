@@ -90,6 +90,13 @@ export function violationsOf(g, l) {
     if (a.to === b.to && same(p.at(-1), q.at(-1))) [p, q] = parted([...p].reverse(), [...q].reverse()).map((r) => r.reverse());
     if (segments(p).some((s) => segments(q).some((t) => along(s, t)))) out.push(`${a.key} and ${b.key} run along each other`);
   }));
+  // Two stretches of two lines on one straight line are read as one line where their facing ends
+  // stand less than two tracks (twenty pixels) apart; stretches that overlap run along each other,
+  // which the sentence above holds.
+  const facing = (s, t) => { const a = span(s), b = span(t), apart = Math.max(a.lo, b.lo) - Math.min(a.hi, b.hi); return a.flat === b.flat && a.at === b.at && apart >= 0 && apart < 20; };
+  solid.forEach((a, i) => solid.slice(i + 1).forEach((b) => {
+    if (segments(a.points).some((s) => segments(b.points).some((t) => facing(s, t)))) out.push(`${a.key} and ${b.key} have stretches on one straight line less than two tracks apart`);
+  }));
   // A message and a data association never run along each other, and where both end on one side
   // of a node they end a track (ten pixels) apart or more, as two parallel lines stand.
   const nodeKeys = new Set(l.nodes.map((n) => n.key));

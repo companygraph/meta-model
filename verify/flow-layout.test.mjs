@@ -1090,3 +1090,130 @@ test("the invariants catch a party on the pool and a message that ends off the e
   assert.ok(moved((c) => { const p = c.parties.find((b) => b.key === first); c.lines.find((x) => x.key === heard).points[0][1] = p.y; })
     .includes(`${heard} starts off the border of ${first}`));
 });
+
+test("in Build a change the path back turns up two tracks left of where yes turns in, both between the two steps", () => {
+  // The path back leaves Fix the findings at its right and turns up in the gap; yes comes up the
+  // same gap and turns into Write the draft page on the same row. A track apart, the two stretches
+  // on that row passed for one line, so a track stays free between the two turns, and the gap,
+  // and with it the picture, is that one track wider.
+  const g = flowGraphOf(graph, idOf("flow", "Build a change")), l = flowLayoutOf(g);
+  const box = (name) => l.nodes.find((n) => n.key === g.nodes.find((s) => s.name === name).key);
+  const fix = box("Fix the findings"), draft = box("Write the draft page"), row = fix.y + fix.h / 2;
+  const back = l.lines.find((x) => x.back && x.from === fix.key).points, yes = l.lines.find((x) => x.key === g.flows.find((f) => f.name === "yes").key).points;
+  const up = back[1][0], into = yes.at(-2)[0];
+  assert.deepEqual([back[0], back[1], back[2][0]], [[fix.x + fix.w, row], [up, row], up]);
+  assert.ok(back[2][1] < row);
+  assert.deepEqual([yes.at(-3)[0], yes.at(-2), yes.at(-1)], [into, [into, row], [draft.x, row]]);
+  assert.equal(into - up, 20);
+  assert.ok(fix.x + fix.w < up && into < draft.x);
+  assert.deepEqual([l.width, l.height], [1486, 844]);
+});
+
+test("a message that turns into a band over the place where a flow turns out of it downwards stands two tracks above that flow", () => {
+  // Answer the customer stands over the split after Weigh the parcel, so its message to the
+  // customer cannot run straight down: it turns into the band between the two rows. Out of the
+  // split's top, yes climbs into the same band and runs along it to the merge before Close the
+  // day. The message comes into the band from above and yes leaves it downwards at one place
+  // across; a track apart, the two would be read as one line down the column. The band is a
+  // track higher, and nothing else moves.
+  const files = tree(written("Answer the post", [
+    { h1: "Letter arrived", tagline: "A letter is in the box.", kind: "Start", lane: "Front desk", leadsTo: ["Read the letter"] },
+    { h1: "Read the letter", tagline: "The front desk reads the letter.", kind: "Task", lane: "Front desk", leadsTo: ["Answer the customer"] },
+    { h1: "Answer the customer", tagline: "The front desk writes back.", kind: "Task", lane: "Front desk", messageTo: "Customer", leadsTo: ["Close the day"] },
+    { h1: "Close the day", tagline: "The front desk closes the day.", kind: "Task", lane: "Front desk", leadsTo: ["Day closed"] },
+    { h1: "Day closed", tagline: "The day is closed.", kind: "End", lane: "Front desk" },
+    { h1: "Parcel arrived", tagline: "A parcel is at the back door.", kind: "Start", lane: "Back office", leadsTo: ["Weigh the parcel"] },
+    { h1: "Weigh the parcel", tagline: "The back office weighs the parcel.", kind: "Task", lane: "Back office", question: "Too heavy?",
+      leadsTo: [["Store the parcel", "no"], ["Close the day", "yes"]] },
+    { h1: "Store the parcel", tagline: "The parcel goes on the shelf.", kind: "Task", lane: "Back office", leadsTo: ["Parcel stored"] },
+    { h1: "Parcel stored", tagline: "The parcel is on the shelf.", kind: "End", lane: "Back office" },
+  ]));
+  assert.deepEqual(failures(files), []);
+  const { graph: post } = graphOf(files);
+  const g = flowGraphOf(post, post.entities.find((e) => e.type === "flow" && e.name === "Answer the post").id), l = flowLayoutOf(g);
+  const box = (name) => l.nodes.find((n) => n.key === g.nodes.find((s) => s.name === name).key);
+  const answer = box("Answer the customer"), split = box("Too heavy?"), x = split.x + split.w / 2;
+  const message = l.lines.find((m) => m.kind === "message").points, yes = l.lines.find((f) => f.key === g.flows.find((s) => s.name === "yes").key).points;
+  assert.deepEqual([message[0], message[1][0]], [[x, answer.y + answer.h], x]);
+  assert.deepEqual([yes[0], yes[1][0]], [[x, split.y], x]);
+  assert.equal(yes[1][1] - message[1][1], 20);
+  assert.ok(answer.y + answer.h < message[1][1] && yes[1][1] < split.y);
+  assert.deepEqual(violationsOf(g, l), []);
+  assert.deepEqual([l.width, l.height], [943, 438]);
+});
+
+test("a flow in which no two lines would pass for one is drawn as before, byte for byte", () => {
+  // The restaurant's Seat a party and the example's Credit a charge hold no two turns that a free
+  // track parts, so each is the file the layout wrote before it left any track free.
+  const [, seat] = flowsUnderTest().find(([name]) => name === "Seat a party");
+  for (const [slug, g] of [["seat-a-party", seat], ["credit-a-charge", flowGraphOf(graph, idOf("flow", "Credit a charge"))]])
+    assert.equal(flowFileOf(g, flowLayoutOf(g)), fs.readFileSync(new URL(`./fixtures/flows/${slug}.bpmn`, import.meta.url), "utf8"), slug);
+});
+
+test("a room below the pool that needs a free track only until the gaps have theirs keeps no track unused", () => {
+  // The party's messages come up to c and d in the order they leave the pool, each right of the
+  // one before and its name, so where a message's last stretch stands is no column's place. Before
+  // any gap is wider, the last stretch of what d sends stands under where d hears, a track apart
+  // in the room below the pool. The free track in the first gap then moves d, and the two no
+  // longer meet: the room is made again without the track, as high as its lines and the tallest
+  // name beside the party need.
+  const g = drawn({
+    lanes: ["Desk", "Post"],
+    nodes: [["a", "task", "Desk"], ["c", "message-catch-event", "Post", "Heard it"], ["b", "task", "Desk"], ["d", "task", "Post"]],
+    flows: [["c", "a"], ["b", "d"]],
+    parties: partiesOf(1),
+    messages: [{ key: "Message_c_in", from: "Party_1", to: "c", name: "from Party_1" }, { key: "Message_c_out", from: "c", to: "Party_1", name: "to Party_1" },
+      { key: "Message_d_out", from: "d", to: "Party_1", name: "a long message name about the order" },
+      { key: "Message_d_in1", from: "Party_1", to: "d", name: null }, { key: "Message_d_in2", from: "Party_1", to: "d", name: null }],
+  });
+  const l = flowLayoutOf(g);
+  assert.deepEqual(violationsOf(g, l), []);
+  // Below the pool: a track for each of the five messages, then the tallest name between its gaps.
+  assert.equal(l.parties[0].y - (l.pool.y + l.pool.h), 5 * 10 + 2 * 6 + 60);
+  assert.deepEqual([l.width, l.height], [477, 440]);
+});
+
+test("a room above the pool that needs a free track only once the gaps have theirs holds it, and no line runs on the pool's edge", () => {
+  // The first party stands above the pool, and b's and a's messages go up to it side by side.
+  // Once the first gap is a track wider, the last stretch of a's first message stands over where
+  // its second comes up the gap, a track apart in the room below the party. The room is made
+  // again a track higher; made for the tracks found first, its lowest line would run along the
+  // pool's upper edge.
+  const g = {
+    ...drawn({
+      lanes: ["Desk", "Post", "Store"],
+      nodes: [["x", "exclusive-gateway", "Post", "Ready?"], ["a", "task", "Store"], ["b", "task", "Desk"], ["c", "task", "Desk"], ["m", "exclusive-gateway", "Store", null]],
+      flows: [["x", "a", "yes"], ["x", "c", "later"], ["b", "m"]],
+      parties: partiesOf(2),
+      messages: [{ key: "Message_a_1", from: "a", to: "Party_1", name: null }, { key: "Message_a_2", from: "a", to: "Party_1", name: "a long message name about the order a" },
+        { key: "Message_b_1", from: "b", to: "Party_1", name: "to Party_1" }, { key: "Message_b_2", from: "b", to: "Party_1", name: "a long message name about the order b" }],
+    }),
+    data: [{ key: "Data_a", id: "a", name: "Order" }], uses: [{ key: "Use_b_a", node: "b", data: "Data_a", access: "writes" }],
+  };
+  const l = flowLayoutOf(g);
+  assert.deepEqual(violationsOf(g, l), []);
+  const runs = l.lines.filter((x) => x.kind === "message").flatMap((x) => x.points.slice(1).flatMap((q, i) => (q[1] === x.points[i][1] && q[1] <= l.pool.y ? [q[1]] : [])));
+  assert.deepEqual([...new Set(runs)].sort((p, q) => p - q).map((y) => l.pool.y - y), [50, 30, 10]);
+  assert.deepEqual([l.width, l.height], [636, 882]);
+});
+
+test("messages that share their way into one step are no two lines that pass for one, and keep no track free", () => {
+  // Fourteen messages meet the bottom of Take the order, more than fit there side by side, so
+  // some share a place and their way from it down to where they part. There one goes on along the
+  // other's stretch and no end of one faces an end of the other: the room below the pool holds a
+  // track for each message and none more, and the picture is the size it was.
+  const g = told(Array.from({ length: 14 }, (_, i) => (i % 3
+    ? { key: `Message_${i}`, from: "a", to: "Party_1", name: `message number ${i} with a long name` }
+    : { key: `Message_${i}`, from: "Party_1", to: "a", name: `message number ${i} with a long name` })), 1);
+  const l = flowLayoutOf(g);
+  assert.deepEqual(violationsOf(g, l), []);
+  assert.deepEqual([l.width, l.height], [1448, 424]);
+});
+
+test("the invariants catch two stretches on one straight line whose facing ends stand less than two tracks apart", () => {
+  // Build a change with the path back's turn moved a track towards where yes turns in.
+  const g = flowGraphOf(graph, idOf("flow", "Build a change")), l = structuredClone(flowLayoutOf(g));
+  const back = l.lines.find((x) => x.back), yes = l.lines.find((x) => x.key === g.flows.find((f) => f.name === "yes").key);
+  back.points[1][0] = back.points[2][0] = yes.points.at(-2)[0] - 10;
+  assert.ok(violationsOf(g, l).includes(`${yes.key} and ${back.key} have stretches on one straight line less than two tracks apart`));
+});

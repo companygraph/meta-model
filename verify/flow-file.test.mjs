@@ -1,8 +1,8 @@
 // flowFileOf, one flow written as a BPMN 2.0 file with its diagram: the collaboration, the process
 // and the diagram interchange, from the flow graph and its layout. The repository takes no
 // dependency, so the file's structure is read here with regular expressions; that a real tool
-// opens it is tested downstream. The example's three flows are kept whole beside the tests, and
-// UPDATE_FLOW_FILES=1 writes them anew.
+// opens it is tested downstream. The example's three flows and the restaurant's Seat a party are
+// kept whole beside the tests, and UPDATE_FLOW_FILES=1 writes them anew.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -160,6 +160,15 @@ for (const slug of ["build-a-change", "publish-a-release", "credit-a-charge"])
     }
     assert.equal(xml, fs.readFileSync(kept, "utf8"));
   });
+
+test("the restaurant's seat-a-party is the file kept beside the tests", () => {
+  // A flow in which no two lines would pass for one: kept as the layout wrote it before it left
+  // any track free, and held to that by the layout's tests.
+  const xml = fileOf(flowsUnderTest().find(([name]) => name === "Seat a party")[1]);
+  const kept = new URL("./fixtures/flows/seat-a-party.bpmn", import.meta.url);
+  if (process.env.UPDATE_FLOW_FILES === "1") fs.writeFileSync(kept, xml);
+  assert.equal(xml, fs.readFileSync(kept, "utf8"));
+});
 
 test("a step that names a flow it calls is written with the called element only where it is a call", () => {
   // Seating made a plain task that still names Seat a party in `calls`, which the checks refuse.
