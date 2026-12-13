@@ -1002,6 +1002,34 @@ test("a folder inside an owner's folder that it does not own is a failure", () =
   assert.equal(failures.length, 1, failures.join("\n"));
   assert.ok(failures[0].includes("(R5)") || failures[0].includes("not a folder"), failures[0]);
 });
+
+// R6: an owner's folder holds the folder of an owned type where its schema requires the table
+// that lists that type, and otherwise once it has an entity of it. Git keeps a folder only with a
+// file in it, so asking every owner for every folder asked for a page of every owned type. Held
+// over the schemas as they are, read from disk, since the requirement is theirs.
+const shipped = (path) => fs.readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+const missing = (files, packs = []) => checkInstance(files, { core: "meta/core", packs }).failures.filter((f) => /\/ is missing [a-z-]+\//.test(f));
+
+test("a profile with no experiences and a bounded context that owns nothing yet pass", () => {
+  const files = new Map([
+    ...["profile", "experience"].map((t) => [`meta/core/${t}-schema.md`, shipped(`core/${t}-schema.md`)]),
+    ...["bounded-context", "concept-design", "aggregate", "domain-event"].map((t) => [`meta/software/${t}-schema.md`, shipped(`packs/software/${t}-schema.md`)]),
+    ["model/profiles/mira/mira.md", "# Mira\n\n> A profile.\n"],
+    ["model/bounded-contexts/invoicing/invoicing.md", "# Invoicing\n\n> A context.\n\n## Responsibilities\n\n- Bills.\n"],
+  ]);
+  assert.deepEqual(missing(files, [{ name: "software", dir: "meta/software" }]), []);
+});
+
+test("a process with no phases folder fails, and the finding names the section that requires it", () => {
+  const delivery = (owned) => new Map([
+    ...["process", "phase", "track"].map((t) => [`meta/core/${t}-schema.md`, shipped(`core/${t}-schema.md`)]),
+    ["model/processes/delivery/delivery.md", "# Delivery\n\n> A process.\n"],
+    ...owned.map((folder) => [`model/processes/delivery/${folder}/README.md`, `# ${folder}\n\n> Nothing yet.\n`]),
+  ]);
+  assert.deepEqual(missing(delivery(["tracks"])), ["model/processes/delivery/ is missing phases/ — process's schema requires ## Phases, which lists it"]);
+  assert.deepEqual(missing(delivery(["phases"])), ["model/processes/delivery/ is missing tracks/ — process's schema requires ## Tracks, which lists it"]);
+});
+
 // One cause is one finding. A qualifier or a reference that names no entity of its type at all is
 // R4's to report, that it resolves nowhere; the owner check speaks only of a name that does
 // resolve and belongs to another owner. Found in the plugin, where a blank-named period showed

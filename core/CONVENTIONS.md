@@ -40,7 +40,7 @@ A type that cannot exist without another lives inside that owner's folder and ne
 
 ### R6 — An entity that owns collections is a folder
 
-The folder is named for the entity, holds the entity's own file — also named for the entity — one folder per owned type beside it, and any image a page in it names (R9). An entity that owns nothing is a file. `README.md` is never an entity's file.
+The folder is named for the entity, holds the entity's own file — also named for the entity — a folder beside it for each owned type it holds an entity of, and any image a page in it names (R9). Where the owner's schema requires the table that lists an owned type, as a process's requires `## Phases`, that type's folder must be there; a type no required table lists needs none until it has an entity. An entity whose type owns nothing is a file. `README.md` is never an entity's file.
 
 A type with exactly one entity is a file too, sitting directly in the container: a company has one identity and one vision, and a folder that will never hold a second entity is a plural that never arrives. The filesystem then enforces the cardinality — there is nowhere to put a second one — which is a constraint no rule has to state and nobody can forget.
 
