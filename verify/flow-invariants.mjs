@@ -87,6 +87,15 @@ export function violationsOf(g, l) {
     if (a.to === b.to && same(p.at(-1), q.at(-1))) [p, q] = parted([...p].reverse(), [...q].reverse()).map((r) => r.reverse());
     if (segments(p).some((s) => segments(q).some((t) => along(s, t)))) out.push(`${a.key} and ${b.key} run along each other`);
   }));
+  // A message and a data association never run along each other, and where both end on one side
+  // of a node they end a track (ten pixels) apart or more, as two parallel lines stand.
+  const nodeKeys = new Set(l.nodes.map((n) => n.key));
+  const endsOf = (line) => [[line.from, line.points[0]], [line.to, line.points.at(-1)]].filter(([k]) => nodeKeys.has(k));
+  for (const m of l.lines.filter((x) => x.kind === "message")) for (const a of l.lines.filter((x) => x.kind === "association")) {
+    if (segments(m.points).some((s) => segments(a.points).some((t) => along(s, t)))) out.push(`${m.key} and ${a.key} run along each other`);
+    for (const [k, p] of endsOf(m)) for (const [j, q] of endsOf(a))
+      if (k === j && p[1] === q[1] && Math.abs(p[0] - q[0]) < 10) out.push(`${m.key} and ${a.key} end less than a track apart on ${k}`);
+  }
   for (const label of l.labels) for (const b of shapes) if (b.key !== label.of && overlap(label, b)) out.push(`the label of ${label.of} overlaps ${b.key}`);
   // A data reference's name stands over its own reference: the two boxes overlap across.
   for (const r of l.refs) for (const label of l.labels.filter((x) => x.of === r.key))

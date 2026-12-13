@@ -952,6 +952,55 @@ test("a message to the party above passes no name on its way from under a step's
   }
 });
 
+// An event that hears four messages from the first of two parties and writes two objects, and a
+// task that sends to that party and hears from it, with three references.
+const crowded = () => drawn({
+  lanes: ["Desk"],
+  nodes: [["s", "start-event", "Desk", "Work arrived"], ["c", "message-catch-event", "Desk", "Answers heard"], ["t", "task", "Desk", "Sort the answers"], ["e", "end-event", "Desk", "Work done"]],
+  flows: [["s", "c"], ["c", "t"], ["t", "e"]],
+  parties: partiesOf(2),
+  messages: [...[1, 2, 3, 4].map((i) => ({ key: `Message_c${i}`, from: "Party_1", to: "c", name: null })),
+    { key: "Message_t_out", from: "t", to: "Party_1", name: "sorted" }, { key: "Message_t_in", from: "Party_1", to: "t", name: null }, { key: "Message_e", from: "e", to: "Party_2", name: "done" }],
+});
+const crowdedData = {
+  data: [{ key: "Data_a", id: "a", name: "Order" }, { key: "Data_b", id: "b", name: "Invoice" }, { key: "Data_c", id: "c", name: "Specificationsdocument" }],
+  uses: [{ key: "Use_c_a", node: "c", data: "Data_a", access: "writes" }, { key: "Use_c_b", node: "c", data: "Data_b", access: "writes" },
+    { key: "Use_t_a", node: "t", data: "Data_a", access: "reads" }, { key: "Use_t_b", node: "t", data: "Data_b", access: "both" }, { key: "Use_t_c", node: "t", data: "Data_c", access: "writes" }],
+};
+
+test("a message to the party above ends a track or more from every data line on its step, however crowded the top", () => {
+  // Answers heard, 36 px across, has two references and hears four messages from the party above:
+  // no place on its top keeps a track from both lines where they stand, so its references take
+  // levels, their lines come in at the top's left end, and the four messages share one place at
+  // its right. Sort the answers sends and hears, beside three references with four lines.
+  const g = { ...crowded(), ...crowdedData }, l = flowLayoutOf(g);
+  assert.deepEqual(violationsOf(g, l), []);
+  for (const node of ["c", "t"]) {
+    const box = l.nodes.find((n) => n.key === node);
+    const lines = l.lines.filter((x) => x.kind === "association" && (x.from === node || x.to === node)).map((x) => (x.from === node ? x.points[0] : x.points.at(-1))[0]);
+    const ends = l.lines.filter((x) => x.kind === "message" && (x.from === node || x.to === node) && (x.from === "Party_1" || x.to === "Party_1"))
+      .map((x) => (x.from === node ? x.points[0] : x.points.at(-1)));
+    assert.ok(ends.length > 1);
+    for (const [x, y] of ends) {
+      assert.equal(y, box.y, node);
+      for (const at of lines) assert.ok(Math.abs(x - at) >= 10, `${node}: a message ends at ${x}, a data line at ${at}`);
+    }
+  }
+  const refs = l.refs.filter((r) => r.use.startsWith("Use_c_"));
+  assert.notEqual(refs[0].y, refs[1].y);
+});
+
+test("the invariants catch a message along a data line, and a message that ends less than a track from one", () => {
+  const g = { ...crowded(), ...crowdedData }, l = flowLayoutOf(g);
+  const moved = (change) => { const c = structuredClone(l); change(c); return violationsOf(g, c); };
+  const line = l.lines.find((x) => x.key === "Use_t_a"), [[x, y]] = line.points.slice(-1);
+  const message = l.lines.find((x) => x.key === "Message_t_out");
+  assert.ok(moved((c) => { const m = c.lines.find((z) => z.key === message.key); m.points[0] = [x + 4, y]; m.points[1] = [x + 4, m.points[1][1]]; })
+    .includes(`${message.key} and ${line.key} end less than a track apart on t`));
+  assert.ok(moved((c) => { const m = c.lines.find((z) => z.key === message.key); m.points.splice(0, 2, [x, y], [x, y - 10], [m.points[1][0], y - 10]); })
+    .includes(`${message.key} and ${line.key} run along each other`));
+});
+
 test("a flow with one other party draws it below the pool as before, byte for byte", () => {
   // The example's three flows each have one other party, and their files are kept beside the tests.
   for (const slug of ["build-a-change", "publish-a-release", "credit-a-charge"]) {
