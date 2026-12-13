@@ -59,7 +59,7 @@ What the tooling applies when it writes a flow as a BPMN 2.0 file, and, for what
 | Parallel Gateway that joins | `join` on the step after it |
 | A gateway straight after a gateway, and one that joins and splits at once | not held |
 | Message Flow | a row of `## Sends` on the sending step; to or from a party outside the model, `message-to` or `message-from` |
-| Message | not held: the sending step's name says what is sent |
+| Message | its name only: the `Message` of a `## Sends` row, or the `message` of the step that sends or receives it, written as the Message Flow's name; no Message element is written, and what a message carries is not held |
 | Data Object | a `flow-data-object` |
 | Data Association | a row of `## Data`, `Access` as `reads` or `writes`; a read on an event that catches and a write on one that throws have no association in the specification and are not drawn |
 | A data object's state | not held; a name may carry it |
@@ -76,17 +76,18 @@ What the tooling applies when it writes a flow as a BPMN 2.0 file, and, for what
 3. **A pool and its process are one thing.** A participant whose inside is not written is a flow without steps or a name.
 4. **A lane is a field on the step.** Lanes do not nest, and a lane with no step in it does not exist.
 5. **A data object is `flow-data-object`,** reading and writing are rows, and a process's data inputs, its outputs and data stores are not told apart from it.
-6. **A message is written on the sender only** and has no page of its own.
+6. **A message is written on the sender only,** or on the step that receives it from a party outside the model, by its name, and has no page of its own.
 7. **An embedded sub-process and a call activity are one thing,** a step that calls a flow.
 8. **The kind of step is the company's,** where the BPMN elements are a closed list; each kind names the element it is.
 9. **The pages hold no position.** The tooling lays a diagram out when it writes a flow's file.
-10. **The checks require what the practice advises:** a start and an end on every flow, a question on every exclusive split and an answer on every row leaving it, and no message within one flow.
+10. **The checks require what the practice advises:** a start and an end on every flow and one plain start at most, a question on every exclusive split and an answer on every row leaving it, a split only where the path leads to more than one step, and no message within one flow.
 
 ## What the checks hold
 
 Each check reads a step's element through its kind, and each ships with the pack, since it spans pages or is the pack's own:
 
 - A flow that has steps has at least one start and one end; every step is reached from a start along `## Leads to`, and from every step an end is reached.
+- A flow has at most one step whose element is `start-event`; starts by a message or a timer are not counted with it.
 - Nothing leads to a start, and an end leads nowhere: it has no `## Leads to`, no `question` and no `split`.
 - `join` stands only on a step that more than one step leads to.
 - `calls` stands on every step whose element is `call-activity`, and on no other; a flow nobody has written yet is called as a flow with no steps.
@@ -96,8 +97,11 @@ Each check reads a step's element through its kind, and each ships with the pack
 - A flow data object is named by at least one `## Data` row of its flow.
 - Where a flow that has steps realizes a phase, every `lane` that is a seat is one the phase names, as `owner` or `escalation-authority` or in `executed-by`, `supported-by` or `gate-approvers`, and every seat in `executed-by` is the lane of at least one step.
 - Where a flow that has steps realizes a phase, each row of the phase's `## What it produces` is the name of a flow data object that a step of the flow writes.
-- A step with more than one row in `## Leads to` carries `question` or `split` and never both; with `question`, every row carries a `When`, no two are alike and no two name the same step, and without it no row carries one.
+- A step with more than one row in `## Leads to` carries `question` or `split` and never both, and either stands only where the rows name more than one step; with either, no two rows name the same step; with `question`, every row carries a `When` and no two are alike, and without it no row carries one.
+- `message` stands only on a step that carries `message-to`, `message-from` or a row of `## Sends`.
 - `## Realizes` holds at most one row.
+
+The repository's tests hold the file the tooling writes from every flow of its example and its fixtures to bpmnlint, the linter under Camunda's modeler, with its recommended rules but for the size of a task, where the layout's is wider and lower to hold a longer name. Each of those rules a page can break is one of the checks above, so an instance is held to it without installing the linter.
 
 What else a single page says is held by the grammar: `element`, `split`, `join`, `Access` and the `Type` of a `## Realizes` or `## Sends` row by R8, `kind`, `calls`, `realizes`, `features` and every row's reference by R4, and `lane` by R4 where it resolves.
 

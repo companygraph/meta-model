@@ -1,8 +1,9 @@
 // flowFileOf, one flow written as a BPMN 2.0 file with its diagram: the collaboration, the process
-// and the diagram interchange, from the flow graph and its layout. The repository takes no
-// dependency, so the file's structure is read here with regular expressions; that a real tool
-// opens it is tested downstream. The example's three flows and the restaurant's Seat a party are
-// kept whole beside the tests, and UPDATE_FLOW_FILES=1 writes them anew.
+// and the diagram interchange, from the flow graph and its layout. The repository's code takes no
+// dependency, so the file's structure is read here with regular expressions; that a real reader
+// opens it and a linter passes it is flow-lint.test.mjs's, with two development dependencies. The
+// example's three flows and the restaurant's Seat a party are kept whole beside the tests, and
+// UPDATE_FLOW_FILES=1 writes them anew.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

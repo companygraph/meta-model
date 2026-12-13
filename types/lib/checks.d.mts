@@ -90,7 +90,7 @@ export type TypeEntry = {
         };
     };
     /**
-     * The path the pages of one owner draw along the `column` of their `section` table, each page's `via` entity carrying in its enum field `by` a token that makes the page a start (`starts`) or an end (`ends`), with the fields an end never carries (`closed`) and the field that waits for every page leading in (`join`), and holds three norms with it: an owner with pages has a start and an end, every page lies on a path from a start to an end, and nothing leads to a start and nothing out of an end; a break is told where it is, a page that reaches no end only where every page it reaches reaches it back and one no start reaches only where it reaches every page leading to it; a `via` naming nothing, a token off its list and a row naming no page of the owner are R4's, R8's and R5's findings, and the owner's path waits on them.
+     * The path the pages of one owner draw along the `column` of their `section` table, each page's `via` entity carrying in its enum field `by` a token that makes the page a start (`starts`) or an end (`ends`), with the fields an end never carries (`closed`) and the field that waits for every page leading in (`join`), and holds three norms with it: an owner with pages has a start and an end, every page lies on a path from a start to an end, and nothing leads to a start and nothing out of an end; a break is told where it is, a page that reaches no end only where every page it reaches reaches it back and one no start reaches only where it reaches every page leading to it; a `via` naming nothing, a token off its list and a row naming no page of the owner are R4's, R8's and R5's findings, and the owner's path waits on them. The tokens in `alone` each make at most one page of an owner, as a flow has one plain start.
      */
     path?: {
         section: string;
@@ -101,9 +101,10 @@ export type TypeEntry = {
         ends: string[];
         closed: string[];
         join: string;
+        alone?: string[];
     };
     /**
-     * How a page's `section` table splits its path: the page writes its `question` field and each row answers it in `column`, one answer to a row, or writes its `split` field and every row is taken, never both and never neither where the table has more than one row; a table off the schema's header is the column check's and is not read.
+     * How a page's `section` table splits its path: the page writes its `question` field and each row answers it in `column`, one answer to a row, or writes its `split` field and every row is taken, never both and never neither where the table has more than one row, and either only where the table names more than one page, each in one row; a table off the schema's header is the column check's and is not read.
      */
     splits?: {
         section: string;
@@ -124,6 +125,17 @@ export type TypeEntry = {
         by: string;
         in: string[];
         always?: string[];
+    }[];
+    /**
+     * A field that says something of other places, fields written with a value or sections holding a row, and so is written only on a page where at least one of them stands: a step names its message only where it sends or receives one; a section holding a table off the schema's header is the column check's and leaves the field unjudged on the page.
+     */
+    about?: {
+        field: string;
+        places: ({
+            field: string;
+        } | {
+            section: string;
+        })[];
     }[];
     /**
      * On an owned type, the messages a page sends, one to a row of its `section` table naming in `type` the page's own type or its owner's, in `entity` a page or an owner, and in `owner` the owner of a page: each goes to an owner other than the page's own and lands on a page whose `via` entity carries in its enum field `by` a token among `lands`, and every page carrying such a token is named by a row or writes `or`; a row that resolves to nothing is R4's or R8's and counts only as naming every page whose name is its `entity` and, where its `owner` resolves, every page of that owner, a page whose token cannot be read is not judged for where a message lands, and a table off the schema's header is the column check's and leaves every page unjudged for who sends to it.
@@ -416,9 +428,10 @@ export type Check = {
  * @property {string} [flat] A field naming an entity of the page's own type that is one level deep: the entity named carries the field empty, so a copy is never a copy of a copy.
  * @property {{ field: string, by: string }} [descends] A field naming entities of the page's own type, each of which carries in the enum field `by` a token at the page's own place in its schema's list or after it, the list read from the top down. A value off the list is R8's, and a name that resolves to nothing R4's, and neither is compared.
  * @property {{ section: string, column: string, from: { section: string, column: string } }} [branches] A table whose labels each begin with a label of the `from` table's column and go on with one lowercase letter: an extension `2a` branches from step `2`. A label that is no token is the label check's and is not read here.
- * @property {{ section: string, column: string, via: string, by: string, starts: string[], ends: string[], closed: string[], join: string }} [path] The path the pages of one owner draw along the `column` of their `section` table, each page's `via` entity carrying in its enum field `by` a token that makes the page a start (`starts`) or an end (`ends`), with the fields an end never carries (`closed`) and the field that waits for every page leading in (`join`), and holds three norms with it: an owner with pages has a start and an end, every page lies on a path from a start to an end, and nothing leads to a start and nothing out of an end; a break is told where it is, a page that reaches no end only where every page it reaches reaches it back and one no start reaches only where it reaches every page leading to it; a `via` naming nothing, a token off its list and a row naming no page of the owner are R4's, R8's and R5's findings, and the owner's path waits on them.
- * @property {{ section: string, column: string, question: string, split: string }} [splits] How a page's `section` table splits its path: the page writes its `question` field and each row answers it in `column`, one answer to a row, or writes its `split` field and every row is taken, never both and never neither where the table has more than one row; a table off the schema's header is the column check's and is not read.
+ * @property {{ section: string, column: string, via: string, by: string, starts: string[], ends: string[], closed: string[], join: string, alone?: string[] }} [path] The path the pages of one owner draw along the `column` of their `section` table, each page's `via` entity carrying in its enum field `by` a token that makes the page a start (`starts`) or an end (`ends`), with the fields an end never carries (`closed`) and the field that waits for every page leading in (`join`), and holds three norms with it: an owner with pages has a start and an end, every page lies on a path from a start to an end, and nothing leads to a start and nothing out of an end; a break is told where it is, a page that reaches no end only where every page it reaches reaches it back and one no start reaches only where it reaches every page leading to it; a `via` naming nothing, a token off its list and a row naming no page of the owner are R4's, R8's and R5's findings, and the owner's path waits on them. The tokens in `alone` each make at most one page of an owner, as a flow has one plain start.
+ * @property {{ section: string, column: string, question: string, split: string }} [splits] How a page's `section` table splits its path: the page writes its `question` field and each row answers it in `column`, one answer to a row, or writes its `split` field and every row is taken, never both and never neither where the table has more than one row, and either only where the table names more than one page, each in one row; a table off the schema's header is the column check's and is not read.
  * @property {{ places: ({ field: string } | { section: string })[], via: string, by: string, in: string[], always?: string[] }[]} [standsOn] The places, fields written with a value or sections holding a row, that stand only on a page whose `via` entity carries in its enum field `by` a token among `in`, and the tokens in `always` whose pages carry at least one of them; a `via` naming nothing and a token off its list are R4's and R8's findings, and the page waits on them, and a section holding a table off the schema's header is the column check's and leaves `always` unjudged on the page.
+ * @property {{ field: string, places: ({ field: string } | { section: string })[] }[]} [about] A field that says something of other places, fields written with a value or sections holding a row, and so is written only on a page where at least one of them stands: a step names its message only where it sends or receives one; a section holding a table off the schema's header is the column check's and leaves the field unjudged on the page.
  * @property {{ section: string, type: string, entity: string, owner: string, via: string, by: string, lands: string[], or: string }} [sends] On an owned type, the messages a page sends, one to a row of its `section` table naming in `type` the page's own type or its owner's, in `entity` a page or an owner, and in `owner` the owner of a page: each goes to an owner other than the page's own and lands on a page whose `via` entity carries in its enum field `by` a token among `lands`, and every page carrying such a token is named by a row or writes `or`; a row that resolves to nothing is R4's or R8's and counts only as naming every page whose name is its `entity` and, where its `owner` resolves, every page of that owner, a page whose token cannot be read is not judged for where a message lands, and a table off the schema's header is the column check's and leaves every page unjudged for who sends to it.
  * @property {string} [single] A section whose table holds one row at most; a table off the schema's header is the column check's and is not read.
  * @property {{ section: string, type: string, entity: string, owner: string, is: string,
