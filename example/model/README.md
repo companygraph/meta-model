@@ -85,7 +85,6 @@ profiles/tomas-reyes/            tomas-reyes.md
   experiences/                   2019-northwind-atelier.md, 2021-orbit-conference.md,
                                  2022-beacon-systems.md
 profiles/ai-agent/               ai-agent.md — an agent, holding the Reviewer seat
-  experiences/                   empty
 ```
 
 `profiles/` is a folder of folders because a profile owns its experiences. `skills/` is a folder of files because nothing owns a skill. `identity.md`, `vision.md` and `brand.md` are files directly in the container because a company has one of each: the filesystem carries the cardinality, so no rule has to state it (R6, R13).
