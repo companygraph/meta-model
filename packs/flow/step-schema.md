@@ -80,7 +80,7 @@ A step answers “what is done here, by whom and what comes next?” It is a pag
 - The H1 of an event names an object and the state reached, in the words of the business result: `Invoice paid`, not `Invoice processed`.
 - The H1 of a call names its object and the activity as a noun, `Invoice review`, and `calls` names the flow.
 - The H1 of a timer says when, `Two days after the request`, as an event names a state.
-- `question` is a question the step can answer from what it found, and each `When` is one answer: `yes`, `no` or the thing found. A split is never decided by a step that comes after it.
+- `question` is a question the step can answer from what it found, and each `When` is one answer: `yes`, `no` or the thing found. A split is never decided by a step that comes after it, and a gateway decides nothing: where no step's work answers the question, the step that does is written before the split, in the lane of whoever finds it.
 - `lane` names a responsibility or a system, never a person; where the company has a seat for it, the seat's name exactly.
 - `## Data` gives a step that changes a data object two rows, one that `reads` and one that `writes`; a step that creates one takes the second only.
 - The page describes what the business does. A retry, a queue and what an engine does on failure are not steps.
