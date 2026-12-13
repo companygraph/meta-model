@@ -314,6 +314,35 @@ export declare function parseSchemas(files: Files, { sub }?: {
  */
 export declare function ownerTypesOf(schemas: Files): Map<string, string>;
 /**
+ * What an owner must hold, read from its schema: the first table section whose column is
+ * declared `ref → <ownedType>` is the owner's listing of what it owns, and `required` is the
+ * schema's sections table saying "Yes" for that section. Read the way `parseSchemas` reads a
+ * schema, by its captioned column tables, so the checks and any writer of an owner's page ask
+ * one reader. Null where the owner lists none of that type.
+ * @param {string} schemaText    the owner's schema
+ * @param {string} ownedType
+ * @returns {{ section: string, column: string, required: boolean } | null}
+ */
+export declare function listingOf(schemaText: string, ownedType: string): {
+    section: string;
+    column: string;
+    required: boolean;
+} | null;
+/**
+ * Every owner type with what it owns, one entry for each owned type, sorted by the owned type's
+ * name: the section and column of the owner's schema that list it and whether that section is
+ * required, as `listingOf` reads them; where the owner lists none, `section` and `column` are
+ * null and `required` is false.
+ * @param {Files} schemas    the schemas, keyed as `parseSchemas` reads them
+ * @returns {Map<string, { owned: string, section: string | null, column: string | null, required: boolean }[]>}
+ */
+export declare function listingsOf(schemas: Files): Map<string, {
+    owned: string;
+    section: string | null;
+    column: string | null;
+    required: boolean;
+}[]>;
+/**
  * @template {RowEntity} E
  * @param {E[]} entities
  * @param {Files} schemas

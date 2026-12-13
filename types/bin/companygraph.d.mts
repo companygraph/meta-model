@@ -40,4 +40,5 @@ export type Flags = {
     message?: string;
     since?: string;
     consent?: string;
+    out?: string;
 };

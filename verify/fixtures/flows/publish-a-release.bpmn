@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Flow_01a26a19-51b0-7c0c-be4f-bbd345c56162_definitions" targetNamespace="https://companygraph.io/flow">
+  <collaboration id="Flow_01a26a19-51b0-7c0c-be4f-bbd345c56162_collaboration">
+    <participant id="Flow_01a26a19-51b0-7c0c-be4f-bbd345c56162" name="Publish a release" processRef="Flow_01a26a19-51b0-7c0c-be4f-bbd345c56162_process" />
+    <participant id="Party_01a26a19-4ebd-797a-bae0-5bb188ecb34a" name="Build a change" />
+    <messageFlow id="Message_01a26a19-508d-79c3-bffc-cd3d01a0263c_01a26a19-51e7-7964-9fed-96aff3003cf2" sourceRef="Party_01a26a19-4ebd-797a-bae0-5bb188ecb34a" targetRef="Step_01a26a19-51e7-7964-9fed-96aff3003cf2" />
+  </collaboration>
+  <process id="Flow_01a26a19-51b0-7c0c-be4f-bbd345c56162_process" name="Publish a release" isExecutable="false">
+    <documentation>Starts when a reviewed change is handed over and ends when it runs for users and its page is live.</documentation>
+    <laneSet id="Flow_01a26a19-51b0-7c0c-be4f-bbd345c56162_lanes">
+      <lane id="Lane_01a0a6b8-7e80-74e2-8c05-e4518d7679c9" name="Reviewer">
+        <flowNodeRef>Step_01a26a19-51e7-7964-9fed-96aff3003cf2</flowNodeRef>
+        <flowNodeRef>Step_01a26a19-5220-7fbb-bde7-af8304545b3f</flowNodeRef>
+        <flowNodeRef>Step_01a26a19-525e-74d1-92ad-4dd9985bec78</flowNodeRef>
+        <flowNodeRef>Step_01a26a19-5296-726c-aafd-5df57f656a5b</flowNodeRef>
+        <flowNodeRef>Step_01a26a19-52d2-72d1-aef1-bb562766dc53</flowNodeRef>
+      </lane>
+    </laneSet>
+    <dataObject id="Data_01a26a19-5344-749b-a75a-a0027cd1fdd9" name="Published page" />
+    <dataObject id="Data_01a26a19-530a-7cb7-8470-5809a1b6dadb" name="Released change" />
+    <dataObjectReference id="Reference_01a26a19-5220-7fbb-bde7-af8304545b3f_01a26a19-530a-7cb7-8470-5809a1b6dadb" name="Released change" dataObjectRef="Data_01a26a19-530a-7cb7-8470-5809a1b6dadb" />
+    <dataObjectReference id="Reference_01a26a19-525e-74d1-92ad-4dd9985bec78_01a26a19-5344-749b-a75a-a0027cd1fdd9" name="Published page" dataObjectRef="Data_01a26a19-5344-749b-a75a-a0027cd1fdd9" />
+    <dataObjectReference id="Reference_01a26a19-5296-726c-aafd-5df57f656a5b_01a26a19-530a-7cb7-8470-5809a1b6dadb" name="Released change" dataObjectRef="Data_01a26a19-530a-7cb7-8470-5809a1b6dadb" />
+    <startEvent id="Step_01a26a19-51e7-7964-9fed-96aff3003cf2" name="Release requested">
+      <documentation>A reviewed change and its draft page have been handed over for release.</documentation>
+      <outgoing>Sequence_Step_01a26a19-51e7-7964-9fed-96aff3003cf2_Step_01a26a19-5220-7fbb-bde7-af8304545b3f</outgoing>
+      <messageEventDefinition />
+    </startEvent>
+    <task id="Step_01a26a19-5220-7fbb-bde7-af8304545b3f" name="Merge and tag the release">
+      <documentation>The reviewer merges the branch into the main line and tags the release.</documentation>
+      <incoming>Sequence_Step_01a26a19-51e7-7964-9fed-96aff3003cf2_Step_01a26a19-5220-7fbb-bde7-af8304545b3f</incoming>
+      <outgoing>Sequence_Step_01a26a19-5220-7fbb-bde7-af8304545b3f_Step_01a26a19-525e-74d1-92ad-4dd9985bec78</outgoing>
+      <dataOutputAssociation id="Use_01a26a19-5220-7fbb-bde7-af8304545b3f_01a26a19-530a-7cb7-8470-5809a1b6dadb">
+        <targetRef>Reference_01a26a19-5220-7fbb-bde7-af8304545b3f_01a26a19-530a-7cb7-8470-5809a1b6dadb</targetRef>
+      </dataOutputAssociation>
+    </task>
+    <task id="Step_01a26a19-525e-74d1-92ad-4dd9985bec78" name="Publish the page">
+      <documentation>The reviewer puts the page describing the change live on the customer site, once the change is released.</documentation>
+      <incoming>Sequence_Step_01a26a19-5220-7fbb-bde7-af8304545b3f_Step_01a26a19-525e-74d1-92ad-4dd9985bec78</incoming>
+      <outgoing>Sequence_Step_01a26a19-525e-74d1-92ad-4dd9985bec78_Step_01a26a19-5296-726c-aafd-5df57f656a5b</outgoing>
+      <dataOutputAssociation id="Use_01a26a19-525e-74d1-92ad-4dd9985bec78_01a26a19-5344-749b-a75a-a0027cd1fdd9">
+        <targetRef>Reference_01a26a19-525e-74d1-92ad-4dd9985bec78_01a26a19-5344-749b-a75a-a0027cd1fdd9</targetRef>
+      </dataOutputAssociation>
+    </task>
+    <task id="Step_01a26a19-5296-726c-aafd-5df57f656a5b" name="Watch the release">
+      <documentation>The reviewer watches the platform until real traffic has exercised the change.</documentation>
+      <incoming>Sequence_Step_01a26a19-525e-74d1-92ad-4dd9985bec78_Step_01a26a19-5296-726c-aafd-5df57f656a5b</incoming>
+      <outgoing>Sequence_Step_01a26a19-5296-726c-aafd-5df57f656a5b_Step_01a26a19-52d2-72d1-aef1-bb562766dc53</outgoing>
+      <property id="Step_01a26a19-5296-726c-aafd-5df57f656a5b_property" name="__targetRef_placeholder" />
+      <dataInputAssociation id="Use_01a26a19-5296-726c-aafd-5df57f656a5b_01a26a19-530a-7cb7-8470-5809a1b6dadb">
+        <sourceRef>Reference_01a26a19-5296-726c-aafd-5df57f656a5b_01a26a19-530a-7cb7-8470-5809a1b6dadb</sourceRef>
+        <targetRef>Step_01a26a19-5296-726c-aafd-5df57f656a5b_property</targetRef>
+      </dataInputAssociation>
+    </task>
+    <endEvent id="Step_01a26a19-52d2-72d1-aef1-bb562766dc53" name="Change released">
+      <documentation>The change runs for users, and its page is live.</documentation>
+      <incoming>Sequence_Step_01a26a19-5296-726c-aafd-5df57f656a5b_Step_01a26a19-52d2-72d1-aef1-bb562766dc53</incoming>
+    </endEvent>
+    <sequenceFlow id="Sequence_Step_01a26a19-51e7-7964-9fed-96aff3003cf2_Step_01a26a19-5220-7fbb-bde7-af8304545b3f" sourceRef="Step_01a26a19-51e7-7964-9fed-96aff3003cf2" targetRef="Step_01a26a19-5220-7fbb-bde7-af8304545b3f" />
+    <sequenceFlow id="Sequence_Step_01a26a19-5220-7fbb-bde7-af8304545b3f_Step_01a26a19-525e-74d1-92ad-4dd9985bec78" sourceRef="Step_01a26a19-5220-7fbb-bde7-af8304545b3f" targetRef="Step_01a26a19-525e-74d1-92ad-4dd9985bec78" />
+    <sequenceFlow id="Sequence_Step_01a26a19-525e-74d1-92ad-4dd9985bec78_Step_01a26a19-5296-726c-aafd-5df57f656a5b" sourceRef="Step_01a26a19-525e-74d1-92ad-4dd9985bec78" targetRef="Step_01a26a19-5296-726c-aafd-5df57f656a5b" />
+    <sequenceFlow id="Sequence_Step_01a26a19-5296-726c-aafd-5df57f656a5b_Step_01a26a19-52d2-72d1-aef1-bb562766dc53" sourceRef="Step_01a26a19-5296-726c-aafd-5df57f656a5b" targetRef="Step_01a26a19-52d2-72d1-aef1-bb562766dc53" />
+  </process>
+  <bpmndi:BPMNDiagram id="Flow_01a26a19-51b0-7c0c-be4f-bbd345c56162_diagram">
+    <bpmndi:BPMNPlane id="Flow_01a26a19-51b0-7c0c-be4f-bbd345c56162_plane" bpmnElement="Flow_01a26a19-51b0-7c0c-be4f-bbd345c56162_collaboration">
+      <bpmndi:BPMNShape id="Flow_01a26a19-51b0-7c0c-be4f-bbd345c56162_di" bpmnElement="Flow_01a26a19-51b0-7c0c-be4f-bbd345c56162" isHorizontal="true">
+        <dc:Bounds x="20" y="20" width="750" height="209" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_01a0a6b8-7e80-74e2-8c05-e4518d7679c9_di" bpmnElement="Lane_01a0a6b8-7e80-74e2-8c05-e4518d7679c9" isHorizontal="true">
+        <dc:Bounds x="50" y="20" width="720" height="209" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Step_01a26a19-51e7-7964-9fed-96aff3003cf2_di" bpmnElement="Step_01a26a19-51e7-7964-9fed-96aff3003cf2">
+        <dc:Bounds x="119" y="151" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="143" y="193" width="65" height="30" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Step_01a26a19-5220-7fbb-bde7-af8304545b3f_di" bpmnElement="Step_01a26a19-5220-7fbb-bde7-af8304545b3f">
+        <dc:Bounds x="232" y="137" width="128" height="64" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Step_01a26a19-525e-74d1-92ad-4dd9985bec78_di" bpmnElement="Step_01a26a19-525e-74d1-92ad-4dd9985bec78">
+        <dc:Bounds x="384" y="137" width="128" height="64" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Step_01a26a19-5296-726c-aafd-5df57f656a5b_di" bpmnElement="Step_01a26a19-5296-726c-aafd-5df57f656a5b">
+        <dc:Bounds x="536" y="137" width="128" height="64" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Step_01a26a19-52d2-72d1-aef1-bb562766dc53_di" bpmnElement="Step_01a26a19-52d2-72d1-aef1-bb562766dc53">
+        <dc:Bounds x="699" y="151" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="688" y="193" width="58" height="30" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Reference_01a26a19-5220-7fbb-bde7-af8304545b3f_01a26a19-530a-7cb7-8470-5809a1b6dadb_di" bpmnElement="Reference_01a26a19-5220-7fbb-bde7-af8304545b3f_01a26a19-530a-7cb7-8470-5809a1b6dadb">
+        <dc:Bounds x="278" y="67" width="36" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="242" y="46" width="107" height="15" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Reference_01a26a19-525e-74d1-92ad-4dd9985bec78_01a26a19-5344-749b-a75a-a0027cd1fdd9_di" bpmnElement="Reference_01a26a19-525e-74d1-92ad-4dd9985bec78_01a26a19-5344-749b-a75a-a0027cd1fdd9">
+        <dc:Bounds x="430" y="67" width="36" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="398" y="46" width="100" height="15" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Reference_01a26a19-5296-726c-aafd-5df57f656a5b_01a26a19-530a-7cb7-8470-5809a1b6dadb_di" bpmnElement="Reference_01a26a19-5296-726c-aafd-5df57f656a5b_01a26a19-530a-7cb7-8470-5809a1b6dadb">
+        <dc:Bounds x="582" y="67" width="36" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="546" y="46" width="107" height="15" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Party_01a26a19-4ebd-797a-bae0-5bb188ecb34a_di" bpmnElement="Party_01a26a19-4ebd-797a-bae0-5bb188ecb34a" isHorizontal="true">
+        <dc:Bounds x="20" y="299" width="750" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Sequence_Step_01a26a19-51e7-7964-9fed-96aff3003cf2_Step_01a26a19-5220-7fbb-bde7-af8304545b3f_di" bpmnElement="Sequence_Step_01a26a19-51e7-7964-9fed-96aff3003cf2_Step_01a26a19-5220-7fbb-bde7-af8304545b3f">
+        <di:waypoint x="155" y="169" />
+        <di:waypoint x="232" y="169" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Sequence_Step_01a26a19-5220-7fbb-bde7-af8304545b3f_Step_01a26a19-525e-74d1-92ad-4dd9985bec78_di" bpmnElement="Sequence_Step_01a26a19-5220-7fbb-bde7-af8304545b3f_Step_01a26a19-525e-74d1-92ad-4dd9985bec78">
+        <di:waypoint x="360" y="169" />
+        <di:waypoint x="384" y="169" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Sequence_Step_01a26a19-525e-74d1-92ad-4dd9985bec78_Step_01a26a19-5296-726c-aafd-5df57f656a5b_di" bpmnElement="Sequence_Step_01a26a19-525e-74d1-92ad-4dd9985bec78_Step_01a26a19-5296-726c-aafd-5df57f656a5b">
+        <di:waypoint x="512" y="169" />
+        <di:waypoint x="536" y="169" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Sequence_Step_01a26a19-5296-726c-aafd-5df57f656a5b_Step_01a26a19-52d2-72d1-aef1-bb562766dc53_di" bpmnElement="Sequence_Step_01a26a19-5296-726c-aafd-5df57f656a5b_Step_01a26a19-52d2-72d1-aef1-bb562766dc53">
+        <di:waypoint x="664" y="169" />
+        <di:waypoint x="699" y="169" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Message_01a26a19-508d-79c3-bffc-cd3d01a0263c_01a26a19-51e7-7964-9fed-96aff3003cf2_di" bpmnElement="Message_01a26a19-508d-79c3-bffc-cd3d01a0263c_01a26a19-51e7-7964-9fed-96aff3003cf2">
+        <di:waypoint x="137" y="299" />
+        <di:waypoint x="137" y="187" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Use_01a26a19-5220-7fbb-bde7-af8304545b3f_01a26a19-530a-7cb7-8470-5809a1b6dadb_di" bpmnElement="Use_01a26a19-5220-7fbb-bde7-af8304545b3f_01a26a19-530a-7cb7-8470-5809a1b6dadb">
+        <di:waypoint x="296" y="137" />
+        <di:waypoint x="296" y="117" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Use_01a26a19-525e-74d1-92ad-4dd9985bec78_01a26a19-5344-749b-a75a-a0027cd1fdd9_di" bpmnElement="Use_01a26a19-525e-74d1-92ad-4dd9985bec78_01a26a19-5344-749b-a75a-a0027cd1fdd9">
+        <di:waypoint x="448" y="137" />
+        <di:waypoint x="448" y="117" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Use_01a26a19-5296-726c-aafd-5df57f656a5b_01a26a19-530a-7cb7-8470-5809a1b6dadb_di" bpmnElement="Use_01a26a19-5296-726c-aafd-5df57f656a5b_01a26a19-530a-7cb7-8470-5809a1b6dadb">
+        <di:waypoint x="600" y="117" />
+        <di:waypoint x="600" y="137" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</definitions>

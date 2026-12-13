@@ -1,6 +1,7 @@
 import { enumTokensOf, IMAGE_FILE } from "./instance.mjs";
 export { enumTokensOf, IMAGE_FILE };
 export type InstanceFiles = import("./instance.mjs").InstanceFiles;
+export type InstanceGraph = import("./instance.mjs").InstanceGraph;
 export type PageChange = import("./history.mjs").PageChange;
 export type DeletedPage = import("./history.mjs").DeletedPage;
 export type LabelPlace = {
@@ -385,6 +386,7 @@ export type Check = {
     run: () => void;
 };
 /** @typedef {import("./instance.mjs").InstanceFiles} InstanceFiles */
+/** @typedef {import("./instance.mjs").InstanceGraph} InstanceGraph */
 /** @typedef {import("./history.mjs").PageChange} PageChange */
 /** @typedef {import("./history.mjs").DeletedPage} DeletedPage */
 /**
@@ -591,6 +593,25 @@ export declare function checkInstance(files: InstanceFiles, { core, model, packs
     skipped: string[];
     notes: string[];
 };
+/**
+ * Each table cell a check holds to the name of the entity `id`, read from the `inside` row of
+ * the types it is held to: the page that carries the cell, by its id and its path relative to
+ * the model's folder, its section, its column and its row, counted from zero over the table's
+ * body rows. Sorted by path, then row. A name and a cell are compared without backticks, as the
+ * check compares them. Where an inside realizes two pages, which the check refuses and so holds
+ * no cell to, the cells of both are given, since a rename must still reach them.
+ * @param {InstanceGraph} graph
+ * @param {TypeEntry[]} types        the types the instance is held to, `vocabularyOf(...).types`
+ * @param {string} id
+ * @returns {{ entity: string, path: string, section: string, column: string, row: number }[]}
+ */
+export declare function nameCellsOf(graph: InstanceGraph, types: TypeEntry[], id: string): {
+    entity: string;
+    path: string;
+    section: string;
+    column: string;
+    row: number;
+}[];
 /**
  * @param {PageChange[]} changes
  * @param {string} base

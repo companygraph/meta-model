@@ -7,6 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkInstance, IMAGE_FILE } from "../lib/checks.mjs";
+import { uuidv7 } from "../lib/ids.mjs";
 import { GATE_HOOK, PAST_GATE_HOOKS } from "../lib/instance-files.mjs";
 import { initRepository } from "./fixture-repository.mjs";
 
@@ -1563,6 +1564,109 @@ test("upgrade --pack flow on an instance that took landscape lists both", () => 
   run(["init", root, "--name", "Acme", "--agent", "claude", "--pack", "landscape"]);
   run(["upgrade", root, "--pack", "flow"]);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root, ".companygraph/manifest.json"), "utf8")).packs, ["landscape", "flow"]);
+});
+
+// Into an instance made by `init --pack flow`: three step kinds and one flow of three steps that
+// lead to one another, each page with a fresh id and `source: Local`, so check passes on it.
+function writeFlow(root) {
+  const page = (dir, file, front, body) => {
+    fs.mkdirSync(path.join(root, "model", dir), { recursive: true });
+    fs.writeFileSync(path.join(root, "model", dir, file), `---\nid: ${uuidv7()}\nsource: Local\n${front}---\n\n${body}\n`);
+  };
+  for (const [name, element] of [["Start", "start-event"], ["Task", "task"], ["End", "end-event"]])
+    page("step-kinds", `${name.toLowerCase()}.md`, `element: ${element}\n`, `# ${name}\n\n> A step of this kind is a ${element}.\n\n## What it means\n\nA ${element}, and nothing else.`);
+  page("flows/take-an-order", "take-an-order.md", "", "# Take an order\n\n> Starts when an order comes in and ends when it is taken.");
+  const step = (file, name, kind, next) => page("flows/take-an-order/steps", file, `kind: ${kind}\n`,
+    `# ${name}\n\n> ${name}, as the business says it.${next ? `\n\n## Leads to\n\n| Step | When |\n| --- | --- |\n| ${next} | |` : ""}`);
+  fs.mkdirSync(path.join(root, "model/flows/take-an-order/flow-data-objects"), { recursive: true });
+  fs.writeFileSync(path.join(root, "model/flows/take-an-order/flow-data-objects/.gitkeep"), "");
+  step("order-received.md", "Order received", "Start", "Check the order");
+  step("check-the-order.md", "Check the order", "Task", "Order taken");
+  step("order-taken.md", "Order taken", "End", null);
+}
+
+test("flow --name writes a flow's file to the terminal, and --out to a file", () => {
+  const root = temp();
+  run(["init", root, "--name", "Acme", "--agent", "claude", "--pack", "flow"]);
+  writeFlow(root);
+  assert.doesNotThrow(() => run(["check", root]), "the instance the helper writes passes check");
+  const out = run(["flow", root, "--name", "Take an order"]);
+  assert.ok(out.startsWith('<?xml version="1.0" encoding="UTF-8"?>'));
+  assert.match(out, /name="Take an order"/);
+  const file = path.join(root, "take-an-order.bpmn");
+  assert.match(run(["flow", root, "--name", "Take an order", "--out", file]), /take-an-order\.bpmn/);
+  assert.equal(fs.readFileSync(file, "utf8"), out);
+});
+
+test("flow with no name lists the flows, and says so where there are none", () => {
+  const root = temp();
+  run(["init", root, "--name", "Acme", "--agent", "claude", "--pack", "flow"]);
+  assert.equal(run(["flow", root]), `${root} holds no flows\n`);
+  writeFlow(root);
+  assert.equal(run(["flow", root]), "Take an order  3 steps\n");
+});
+
+test("flow refuses an instance without the pack, a name that is no flow, a flow with no steps and --out alone, each with exit 1", () => {
+  const refused = (args) => {
+    const r = spawnSync(process.execPath, [cli, "flow", ...args], { encoding: "utf8" });
+    assert.equal(r.status, 1, r.stderr);
+    assert.equal(r.stdout, "");
+    return r.stderr;
+  };
+  const bare = temp();
+  run(["init", bare, "--name", "Acme", "--agent", "claude"]);
+  assert.equal(refused([bare]), `✗ ${bare} takes no flow pack; "companygraph upgrade --pack flow" adds it\n`);
+  const root = temp();
+  run(["init", root, "--name", "Acme", "--agent", "claude", "--pack", "flow"]);
+  writeFlow(root);
+  assert.equal(refused([root, "--name", "Take an offer"]), "✗ Take an offer is no flow of this instance; its flows are: Take an order\n");
+  assert.equal(refused([root, "--out", path.join(root, "x.bpmn")]), "✗ --out writes one flow's file, so it needs --name <flow>\n");
+  fs.mkdirSync(path.join(root, "model/flows/empty-flow"));
+  fs.writeFileSync(path.join(root, "model/flows/empty-flow/empty-flow.md"), `---\nid: ${uuidv7()}\nsource: Local\n---\n\n# Empty flow\n\n> Nothing yet.\n`);
+  assert.match(refused([root, "--name", "Empty flow"]), /^✗ .*has no steps\n$/);
+});
+
+test("flow names a page as check does, refuses an --out it cannot write and an empty --name, and sends a page it cannot read to check", () => {
+  const refused = (args) => {
+    const r = spawnSync(process.execPath, [cli, "flow", ...args], { encoding: "utf8" });
+    assert.equal(r.status, 1, r.stderr);
+    assert.equal(r.stdout, "");
+    return r.stderr;
+  };
+  const root = temp();
+  run(["init", root, "--name", "Acme", "--agent", "claude", "--pack", "flow"]);
+  writeFlow(root);
+  fs.mkdirSync(path.join(root, "model/flows/empty-flow"));
+  fs.writeFileSync(path.join(root, "model/flows/empty-flow/empty-flow.md"), `---\nid: ${uuidv7()}\nsource: Local\n---\n\n# Empty flow\n\n> Nothing yet.\n`);
+  assert.equal(refused([root, "--name", "Empty flow"]), "✗ model/flows/empty-flow/empty-flow.md has no steps\n");
+  assert.equal(refused([root, "--name", ""]), "✗ an empty --name is no flow of this instance; its flows are: Empty flow, Take an order\n");
+  assert.match(refused([root, "--name", "Take an order", "--out", path.join(root, "nowhere", "deep", "x.bpmn")]), /^✗ .*x\.bpmn cannot be written: its folder does not exist; make it first, or name a file in a folder that exists\n$/);
+  assert.match(refused([root, "--name", "Take an order", "--out", path.join(root, "model")]), /^✗ .*model is a folder; --out names the file to write\n$/);
+  const page = path.join(root, "model/flows/take-an-order/steps/check-the-order.md");
+  fs.writeFileSync(page, fs.readFileSync(page, "utf8").replace("| Order taken |", "| Order lost |"));
+  assert.match(refused([root, "--name", "Take an order"]), /^✗ R4: "Order lost" in model\/flows\/take-an-order\/steps\/check-the-order\.md .*; "companygraph check" names every page that cannot be read, and why\n$/);
+});
+
+test("flow lets a fault that is no page's rise as it is, without sending the person to check", { skip: process.platform === "win32" && "Windows has no read bit to take away, so the page is read all the same" }, () => {
+  const root = temp();
+  run(["init", root, "--name", "Acme", "--agent", "claude", "--pack", "flow"]);
+  writeFlow(root);
+  const page = path.join(root, "model/flows/take-an-order/steps/check-the-order.md");
+  fs.chmodSync(page, 0o000);
+  try {
+    const r = spawnSync(process.execPath, [cli, "flow", root, "--name", "Take an order"], { encoding: "utf8" });
+    assert.equal(r.status, 1, r.stderr);
+    assert.match(r.stderr, /EACCES/);
+    assert.doesNotMatch(r.stderr, /companygraph check/);
+  } finally {
+    fs.chmodSync(page, 0o644);
+  }
+});
+
+test("the usage names the flow command's file by what opens it", () => {
+  const usage = run(["--help"]);
+  assert.match(usage, /\n {2}flow \[<folder>\] {5}write one flow of an instance as a file a modeling tool opens \(\.bpmn\), or list its flows\n/);
+  assert.doesNotMatch(usage, /BPMN/);
 });
 
 test("init with --pack given twice joins the packs, as --pack organization,landscape does", () => {
