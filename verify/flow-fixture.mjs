@@ -47,15 +47,15 @@ const flow = ({ h1, tagline, features = [], realizes = [] }) => [
   "---", "source: Local", ...(features.length ? [list("features", features)] : []), "---", "", `# ${h1}`, "", `> ${tagline}`,
   ...section("Realizes", ["Type", "Entity", "Owner"], realizes), "",
 ].join("\n");
-const stepPage = ({ h1, tagline, kind: k, lane, calls, question, split, join, messageTo, messageFrom, leadsTo = [], data = [], sends = [] }) => [
+const stepPage = ({ h1, tagline, kind: k, lane, calls, question, split, join, messageTo, messageFrom, message, leadsTo = [], data = [], sends = [] }) => [
   "---", "source: Local", `kind: ${k}`,
   ...(lane ? [`lane: ${lane}`] : []), ...(calls ? [`calls: ${calls}`] : []), ...(question ? [`question: ${question}`] : []),
   ...(split ? [`split: ${split}`] : []), ...(join ? [`join: ${join}`] : []),
-  ...(messageTo ? [`message-to: ${messageTo}`] : []), ...(messageFrom ? [`message-from: ${messageFrom}`] : []),
+  ...(messageTo ? [`message-to: ${messageTo}`] : []), ...(messageFrom ? [`message-from: ${messageFrom}`] : []), ...(message ? [`message: ${message}`] : []),
   "---", "", `# ${h1}`, "", `> ${tagline}`,
   ...section("Leads to", ["Step", "When"], leadsTo.map((r) => (Array.isArray(r) ? r : [r, ""]))),
   ...section("Data", ["Data object", "Access"], data),
-  ...section("Sends", ["Type", "Entity", "Owner"], sends), "",
+  ...section("Sends", ["Type", "Entity", "Owner", "Message"], sends.map((r) => [r[0], r[1], r[2] ?? "", r[3] ?? ""])), "",
 ].join("\n");
 const dataObject = ({ h1, tagline, realizes }) => ["---", "source: Local", ...(realizes ? [`realizes: ${realizes}`] : []), "---", "", page(h1, tagline)].join("\n");
 const slug = (h1) => h1.toLowerCase().replace(/ /g, "-");

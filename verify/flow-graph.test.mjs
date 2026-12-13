@@ -25,7 +25,7 @@ test("Build a change reads as ten nodes in three lanes, with a split, a merge an
   assert.deepEqual(g.flows.filter((f) => f.name).map((f) => f.name).sort(), ["no", "yes"]);
   assert.equal(g.data.length, 4);
   assert.deepEqual(g.parties.map((p) => p.name), ["Publish a release"]);
-  assert.deepEqual(g.messages.map((m) => m.name), ["Release requested"]);
+  assert.deepEqual(g.messages.map((m) => m.name), ["Reviewed change"]);
 });
 
 test("a step that names no lane sits with the step before it, a start with the step after it, a gateway with its step", () => {
@@ -45,16 +45,33 @@ test("a message into a flow comes from the other flow as a party, and an outside
   assert.equal(credit.messages.length, 3);
 });
 
-test("a message out of a step is named by the step it reaches, and one into a step of this flow carries no name", () => {
-  // Build a change's last step sends to Publish a release's first, Release requested.
-  assert.deepEqual(flowGraphOf(graph, idOf("flow", "Build a change")).messages.map((m) => m.name), ["Release requested"]);
+test("a message is named by its row, else by its step, in both flows' files, and else by the step of another flow it reaches", () => {
+  // Build a change's last step sends Reviewed change to Publish a release's first, Release
+  // requested, and both files name it so.
+  assert.deepEqual(flowGraphOf(graph, idOf("flow", "Build a change")).messages.map((m) => m.name), ["Reviewed change"]);
   const release = flowGraphOf(graph, idOf("flow", "Publish a release"));
   const into = release.messages.filter((m) => release.nodes.some((n) => n.key === m.to));
   assert.equal(into.length, 1);
-  assert.equal(into[0].name, null);
+  assert.equal(into[0].name, "Reviewed change");
+  // Credit a charge's steps name what they hear from the customer and what they tell them.
+  assert.deepEqual(flowGraphOf(graph, idOf("flow", "Credit a charge")).messages.map((m) => m.name).sort(), ["Credit note", "Credit request", "Refusal with its reason"]);
+  // The restaurant names no message: Tell the kitchen's is named in its own file by the step it
+  // reaches, and the kitchen's file, where that step's name stands beside it, gives it none.
+  const named = (r, flow) => flowGraphOf(r.graph, r.id("flow", flow)).messages.map((m) => m.name);
+  const plain = restaurant();
+  assert.deepEqual(named(plain, "Seat a party"), ["Order announced"]);
+  assert.deepEqual(named(plain, "Cook an order"), [null, null]);
+  // The step's `message` names it in both files, and the row's `Message` before it.
+  const TELL = step("seat-a-party", "tell-the-kitchen");
+  const told = restaurant(edit(TELL, "lane: Table tablet", "lane: Table tablet\nmessage: Table seated"));
+  assert.deepEqual(named(told, "Seat a party"), ["Table seated"]);
+  assert.deepEqual(named(told, "Cook an order")[0], "Table seated");
+  const rowed = restaurant((m) => edit(TELL, "| Order announced | Cook an order | |", "| Order announced | Cook an order | Party at table 4 |")(edit(TELL, "lane: Table tablet", "lane: Table tablet\nmessage: Table seated")(m)));
+  assert.deepEqual(named(rowed, "Seat a party"), ["Party at table 4"]);
+  assert.deepEqual(named(rowed, "Cook an order")[0], "Party at table 4");
   // Two steps of one flow that send to each other, which the checks refuse: neither carries a name.
   const r = restaurant(edit(step("seat-a-party", "hand-out-the-menus"), "| Party seated | |",
-    "| Party seated | |\n\n## Sends\n\n| Type | Entity | Owner |\n| --- | --- | --- |\n| step | Party arrived | Seat a party |"));
+    "| Party seated | |\n\n## Sends\n\n| Type | Entity | Owner | Message |\n| --- | --- | --- | --- |\n| step | Party arrived | Seat a party | |"));
   const seat = flowGraphOf(r.graph, r.id("flow", "Seat a party"));
   const inside = seat.messages.filter((m) => seat.nodes.some((n) => n.key === m.from) && seat.nodes.some((n) => n.key === m.to));
   assert.equal(inside.length, 1);
