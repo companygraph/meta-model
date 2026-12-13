@@ -718,21 +718,22 @@ const centreOf = (l, key) => { const b = l.nodes.find((n) => n.key === key); ret
 
 test("a step whose only way in comes from another lane stands over or under that node, and the flow runs straight between them", () => {
   // In Build a change both answers of Change accepted? climb into the Backend Engineer lane, so
-  // both could stand over the split; the first in the graph's order does, Write the draft page,
-  // and Fix the findings takes the next column. The lane keeps one row, the path back crosses no
-  // second row, and the picture is a column narrower and a row lower than before (1414 × 1060).
+  // both could stand over the split; Fix the findings leads back, to the merge before Run the
+  // suite, and takes the split's column and its top before Write the draft page, which leads on
+  // and takes the next column. The lane keeps one row, and the picture is 1476 × 844, a row lower
+  // than before (1414 × 1060) and a column wider than with Write the draft page over the split.
   const g = flowGraphOf(graph, idOf("flow", "Build a change")), l = flowLayoutOf(g);
   assert.deepEqual(violationsOf(g, l), []);
   const key = (name) => g.nodes.find((n) => n.name === name).key, box = (name) => l.nodes.find((n) => n.key === key(name));
-  const split = box("Change accepted?"), draft = box("Write the draft page"), fix = box("Fix the findings");
-  assert.equal(centreOf(l, key("Write the draft page")), centreOf(l, key("Change accepted?")));
-  assert.ok(draft.y + draft.h < split.y);
-  const yes = l.lines.find((x) => x.from === key("Change accepted?") && x.to === key("Write the draft page"));
-  assert.deepEqual(yes.points, [[split.x + split.w / 2, split.y], [draft.x + draft.w / 2, draft.y + draft.h]]);
-  assert.ok(fix.x > split.x + split.w);
+  const split = box("Change accepted?"), fix = box("Fix the findings"), draft = box("Write the draft page");
+  assert.equal(centreOf(l, key("Fix the findings")), centreOf(l, key("Change accepted?")));
+  assert.ok(fix.y + fix.h < split.y);
+  const no = l.lines.find((x) => x.from === key("Change accepted?") && x.to === key("Fix the findings"));
+  assert.deepEqual(no.points, [[split.x + split.w / 2, split.y], [fix.x + fix.w / 2, fix.y + fix.h]]);
+  assert.ok(draft.x > split.x + split.w);
   const engineer = g.lanes[0].key;
   assert.equal(new Set(g.nodes.filter((n) => n.lane === engineer && n.kind === "step").map((n) => l.nodes.find((b) => b.key === n.key).y + l.nodes.find((b) => b.key === n.key).h / 2)).size, 1);
-  assert.ok(l.width < 1414 && l.height < 1060 - 150, `${l.width} × ${l.height}`);
+  assert.ok(l.width < 1500 && l.height < 910, `${l.width} × ${l.height}`);
 });
 
 // Two lanes or three, a node P in one and N, led to only by P, in another, with what the case puts
@@ -801,6 +802,40 @@ test("a step with data keeps the next column where it would stand under the node
   const bare = flowLayoutOf(base);
   assert.deepEqual(violationsOf(base, bare), []);
   assert.equal(centreOf(bare, "n"), centreOf(bare, "p"));
+});
+
+test("of two steps that could stand over one node and neither leads back, the first in the nodes' order does", () => {
+  // Ready? sends both its answers up into the upper lane; Note it comes first and stands over the
+  // split, File it takes the next column.
+  const { g, l } = sharing({
+    lanes: ["Upper", "Lower"],
+    nodes: [["s", "start-event", "Lower"], ["x", "exclusive-gateway", "Lower", "Ready?"], ["a", "task", "Upper", "Note it"], ["b", "task", "Upper", "File it"],
+      ["e", "end-event", "Upper"], ["f", "end-event", "Upper"]],
+    flows: [["s", "x"], ["x", "a", "yes"], ["x", "b", "no"], ["a", "e"], ["b", "f"]],
+  });
+  assert.deepEqual(violationsOf(g, l), []);
+  assert.equal(centreOf(l, "a"), centreOf(l, "x"));
+  assert.ok(centreOf(l, "b") > centreOf(l, "x"));
+});
+
+test("where the step that leads back cannot stand over the node, the step that leads on does", () => {
+  // Ready? sends Redo it, which leads back to the start, and Note it, which leads on, up into the
+  // upper lane. Redo it comes first, but its place in the split's column, the upper lane's second
+  // row, holds Queue two, so it keeps its own column; Note it, in the row below, stands over the
+  // split, and the split's top is its own.
+  const { g, l } = sharing({
+    lanes: ["Upper", "Lower"],
+    nodes: [["u", "start-event", "Upper"], ["q0", "task", "Upper", "Queue one"], ["q1", "task", "Upper", "Queue two"], ["r", "task", "Upper", "Read the queue"],
+      ["s", "start-event", "Lower"], ["x", "exclusive-gateway", "Lower", "Ready?"], ["b", "task", "Upper", "Redo it"], ["a", "task", "Upper", "Note it"],
+      ["e", "end-event", "Upper"], ["f", "end-event", "Upper"]],
+    flows: [["u", "q0"], ["u", "q1"], ["q0", "r"], ["r", "f"], ["s", "x"], ["x", "b", "no"], ["x", "a", "yes"], ["b", "s"], ["a", "e"]],
+  });
+  assert.deepEqual(violationsOf(g, l), []);
+  assert.equal(centreOf(l, "q1"), centreOf(l, "x"));
+  assert.ok(centreOf(l, "b") > centreOf(l, "x"));
+  assert.equal(centreOf(l, "a"), centreOf(l, "x"));
+  const x = l.nodes.find((n) => n.key === "x");
+  assert.deepEqual(l.lines.find((y) => y.key === "Sequence_x_a").points[0], [x.x + x.w / 2, x.y]);
 });
 
 test("the invariants catch a sequence flow that ends left of where it starts", () => {
