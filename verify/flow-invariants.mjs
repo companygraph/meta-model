@@ -50,18 +50,19 @@ export function violationsOf(g, l) {
     bands.slice(1).forEach((b, i) => { if (b.y !== bands[i].y + bands[i].h) out.push(`${b.key} does not follow ${bands[i].key}`); });
     if (bands.map((b) => b.key).join() !== g.lanes.map((x) => x.key).join()) out.push("the lanes are out of order");
   }
-  for (const p of l.parties) if (p.y < l.pool.y + l.pool.h) out.push(`${p.key} is not below the pool`);
+  // A party lies above or below the pool; that it overlaps no other shape is held with the shapes.
+  for (const p of l.parties) if (p.y + p.h > l.pool.y && p.y < l.pool.y + l.pool.h) out.push(`${p.key} lies neither above nor below the pool`);
   // A use that reads and writes has a second line, its key with `_out` appended.
   for (const key of [...g.flows.map((f) => f.key), ...g.messages.map((m) => m.key), ...g.uses.map((u) => u.key),
     ...g.uses.filter((u) => u.access === "both").map((u) => `${u.key}_out`)])
     if (!l.lines.some((x) => x.key === key)) out.push(`${key} has no line`);
   // A line starts and ends on the border of its ends: a node's, a reference's or the pool's, and
-  // for another party its pool's upper edge.
+  // for another party the edge of its pool that faces the flow's pool.
   const boxes = new Map([[l.pool.key, l.pool], ...shapes.map((b) => [b.key, b])]);
   const party = new Set(l.parties.map((b) => b.key));
   const touches = ([x, y], key) => {
     const b = boxes.get(key);
-    return Boolean(b) && (party.has(key) ? y === b.y && x >= b.x && x <= b.x + b.w : onBorder([x, y], b));
+    return Boolean(b) && (party.has(key) ? y === (b.y < l.pool.y ? b.y + b.h : b.y) && x >= b.x && x <= b.x + b.w : onBorder([x, y], b));
   };
   const drawing = ([x, y]) => x >= 0 && y >= 0 && x <= l.width && y <= l.height;
   for (const line of l.lines) {

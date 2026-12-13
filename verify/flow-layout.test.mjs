@@ -4,7 +4,8 @@
 // under test, and on three flows the pack's checks refuse, which are drawn all the same.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { flowGraphOf, flowLayoutOf } from "../lib/flow.mjs";
+import fs from "node:fs";
+import { flowFileOf, flowGraphOf, flowLayoutOf } from "../lib/flow.mjs";
 import { F, K, dataObject, edit, exampleGraph, failures, flow as flowPage, flowsUnderTest, graphOf, kind, step, steps, tree } from "./flow-fixture.mjs";
 import { violationsOf } from "./flow-invariants.mjs";
 
@@ -825,4 +826,79 @@ test("a long answer that alone reaches a step keeps its name in the room above t
   assert.deepEqual(violationsOf(g, l), []);
   const name = l.labels.find((x) => x.of === "Sequence_x_t"), lane = l.lanes.find((b) => b.key === "Back");
   assert.ok(name.y >= lane.y && name.y + name.h <= lane.y + lane.h);
+});
+
+test("with two other parties the first stands above the pool and its message runs straight down from it", () => {
+  // Cook an order hears from Seat a party, the first party its path meets, and tells the Guest.
+  const [, g] = flowsUnderTest().find(([name]) => name === "Cook an order"), l = flowLayoutOf(g);
+  assert.deepEqual(violationsOf(g, l), []);
+  assert.equal(g.parties.length, 2);
+  const [first, second] = g.parties.map((p) => l.parties.find((b) => b.key === p.key));
+  assert.ok(first.y + first.h < l.pool.y && second.y > l.pool.y + l.pool.h);
+  // Each party has one message, and its room is as high above the pool as the other's below.
+  assert.equal(l.pool.y - (first.y + first.h), second.y - (l.pool.y + l.pool.h));
+  const heard = l.lines.find((x) => x.kind === "message" && x.from === g.parties[0].key);
+  const start = l.nodes.find((n) => n.key === heard.to);
+  assert.deepEqual(heard.points, [[start.x + start.w / 2, first.y + first.h], [start.x + start.w / 2, start.y]]);
+});
+
+test("a flow with two parties and messages to each in turn keeps every message within the pools' width", () => {
+  // Four tasks, each sending to one party and hearing from the other, the parties taking turns.
+  const tasks = ["a", "b", "c", "d"];
+  const g = drawn({
+    lanes: ["Front", "Back"],
+    nodes: [["s", "start-event", "Front"], ...tasks.map((k, i) => [k, "task", i % 2 ? "Back" : "Front", `Step ${k}`]), ["e", "end-event", "Front"]],
+    flows: [["s", "a"], ["a", "b"], ["b", "c"], ["c", "d"], ["d", "e"]],
+    parties: partiesOf(2),
+    messages: tasks.flatMap((k, i) => [
+      { key: `Message_${k}_out`, from: k, to: `Party_${1 + (i % 2)}`, name: `news from ${k}` },
+      { key: `Message_${k}_in`, from: `Party_${2 - (i % 2)}`, to: k, name: null },
+    ]),
+  });
+  const l = flowLayoutOf(g);
+  assert.deepEqual(violationsOf(g, l), []);
+  for (const line of l.lines.filter((x) => x.kind === "message"))
+    for (const [x] of line.points) assert.ok(x >= l.pool.x && x <= l.pool.x + l.pool.w, `${line.key} leaves the pools' width at ${x}`);
+});
+
+test("a step with data sends to the party above from its top, past its references, which stay where they are", () => {
+  // Write it reads two objects and sends to the first party, which stands above the pool.
+  const base = drawn({
+    lanes: ["Desk"],
+    nodes: [["s", "start-event", "Desk"], ["w", "task", "Desk", "Write it"], ["e", "end-event", "Desk"]],
+    flows: [["s", "w"], ["w", "e"]], parties: partiesOf(2),
+    messages: [{ key: "Message_w", from: "w", to: "Party_1", name: "draft" }, { key: "Message_e", from: "e", to: "Party_2", name: "done" }],
+  });
+  const data = { data: [{ key: "Data_a", id: "a", name: "Order" }, { key: "Data_b", id: "b", name: "Invoice" }],
+    uses: [{ key: "Use_w_a", node: "w", data: "Data_a", access: "reads" }, { key: "Use_w_b", node: "w", data: "Data_b", access: "writes" }] };
+  const g = { ...base, ...data }, l = flowLayoutOf(g);
+  assert.deepEqual(violationsOf(g, l), []);
+  const step = l.nodes.find((n) => n.key === "w"), line = l.lines.find((x) => x.key === "Message_w");
+  assert.equal(line.points[0][1], step.y);
+  assert.ok(line.points[0][0] > step.x && line.points[0][0] < step.x + step.w);
+  // Its references stand over the step as they do with no message at all.
+  const quiet = { ...g, messages: [], parties: [] }, lq = flowLayoutOf(quiet), sq = lq.nodes.find((n) => n.key === "w");
+  for (const r of l.refs) {
+    const q = lq.refs.find((x) => x.key === r.key);
+    assert.deepEqual([r.x - step.x, step.y - r.y], [q.x - sq.x, sq.y - q.y], r.key);
+  }
+});
+
+test("a flow with one other party draws it below the pool as before, byte for byte", () => {
+  // The example's three flows each have one other party, and their files are kept beside the tests.
+  for (const slug of ["build-a-change", "publish-a-release", "credit-a-charge"]) {
+    const name = slug[0].toUpperCase() + slug.slice(1).replace(/-/g, " "), g = flowGraphOf(graph, idOf("flow", name)), l = flowLayoutOf(g);
+    assert.equal(g.parties.length, 1, name);
+    assert.ok(l.parties[0].y > l.pool.y + l.pool.h, name);
+    assert.equal(flowFileOf(g, l), fs.readFileSync(new URL(`./fixtures/flows/${slug}.bpmn`, import.meta.url), "utf8"), name);
+  }
+});
+
+test("the invariants catch a party on the pool and a message that ends off the edge of a party above that faces the pool", () => {
+  const [, g] = flowsUnderTest().find(([name]) => name === "Cook an order"), l = flowLayoutOf(g);
+  const moved = (change) => { const c = structuredClone(l); change(c); return violationsOf(g, c); };
+  const first = g.parties[0].key, heard = l.lines.find((x) => x.kind === "message" && x.from === first).key;
+  assert.ok(moved((c) => { c.parties.find((b) => b.key === first).y = l.pool.y + 10; }).includes(`${first} lies neither above nor below the pool`));
+  assert.ok(moved((c) => { const p = c.parties.find((b) => b.key === first); c.lines.find((x) => x.key === heard).points[0][1] = p.y; })
+    .includes(`${heard} starts off the border of ${first}`));
 });
