@@ -76,10 +76,7 @@ A step answers “what is done here, by whom and what comes next?” It is a pag
 
 ## Writing rules
 
-- The H1 of a task names its object and a verb, `Check the invoice`, and never who does it or the system it is done in; those are `lane` and the tagline.
-- The H1 of an event names an object and the state reached, in the words of the business result: `Invoice paid`, not `Invoice processed`.
-- The H1 of a call names its object and the activity as a noun, `Invoice review`, and `calls` names the flow.
-- The H1 of a timer says when, `Two days after the request`, as an event names a state.
+- The H1 names the step by what it is: a task by its object and a verb, `Check the invoice`; an event by an object and the state reached, in the words of the business result, `Invoice paid` and not `Invoice processed`; a call by its object and the activity as a noun, `Invoice review`, with `calls` naming the flow; and a timer by when, `Two days after the request`. It never names who does the step or the system it is done in; those are `lane` and the tagline.
 - `question` is a question the step can answer from what it found, and each `When` is one answer: `yes`, `no` or the thing found. A split is never decided by a step that comes after it, and a gateway decides nothing: where no step's work answers the question, the step that does is written before the split, in the lane of whoever finds it.
 - `lane` names a responsibility or a system, never a person; where the company has a seat for it, the seat's name exactly.
 - `## Data` gives a step that changes a data object two rows, one that `reads` and one that `writes`; a step that creates one takes the second only.
