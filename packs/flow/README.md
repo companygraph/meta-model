@@ -71,7 +71,7 @@ What the tooling applies when it writes a flow as a BPMN 2.0 file, and, for what
 
 ## Where it departs from its sources
 
-1. **A gateway is not an element.** It is fields on the step before it, or `join` on the step after it.
+1. **A gateway is not an element.** It is fields on the step before it, or `join` on the step after it, and it decides nothing: the step before it is the work that finds the answer its question asks.
 2. **A sequence flow is a row.** It has no identity of its own, and its condition is words, not an expression.
 3. **A pool and its process are one thing.** A participant whose inside is not written is a flow without steps or a name.
 4. **A lane is a field on the step.** Lanes do not nest, and a lane with no step in it does not exist.
