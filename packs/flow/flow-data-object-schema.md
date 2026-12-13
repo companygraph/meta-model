@@ -44,6 +44,6 @@ A flow data object answers “what does this step need, and what does it leave b
 
 ## Writing rules
 
-- The H1 is the name the people in the flow use, `Review findings`.
+- The H1 is a noun for the thing itself, `Review findings`, and never the name of a system or of a field.
 - `realizes` is left out rather than pointed at a concept that only resembles it.
 - The page lists no fields.
