@@ -10,6 +10,6 @@ kind: Message sent
 
 ## Sends
 
-| Type | Entity | Owner |
-| --- | --- | --- |
-| step | Release requested | Publish a release |
+| Type | Entity | Owner | Message |
+| --- | --- | --- | --- |
+| step | Release requested | Publish a release | Reviewed change |

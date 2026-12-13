@@ -75,7 +75,7 @@ test("a flow is its steps in their lanes, its gateways as diamonds and its parti
     "  n4 --> n5",
     "  n5 --> n6",
     "  n7 --> g0",
-    '  n6 -.->|"Release requested"| n8',
+    '  n6 -.->|"Reviewed change"| n8',
   ]);
   const step = (node, slug, title, lane) => ({ node, id: S("build-a-change", slug), title, type: "step", lane });
   assert.deepEqual(d.nodes, [
@@ -93,7 +93,7 @@ test("a flow is its steps in their lanes, its gateways as diamonds and its parti
   assert.deepEqual(d.links, [
     link("n0", "n1"), link("n1", "g0"), link("g0", "n2"), link("n2", "n3"), link("n3", "g1"),
     link("g1", "n4", "yes"), link("g1", "n7", "no"), link("n4", "n5"), link("n5", "n6"), link("n7", "g0"),
-    link("n6", "n8", "Release requested"),
+    link("n6", "n8", "Reviewed change"),
   ]);
   assert.equal(d.edges, d.links.length);
   assert.ok(d.nodes.every((n) => n.type === "step" ? typeof n.lane === "string" : n.lane === undefined));
@@ -255,9 +255,9 @@ test("every end of a link is a box of the picture, and an end that is no node is
     '  g0 -->|"yes"| n2',
     '  g0 -->|"no"| n4',
     "  n2 --> n3",
-    "  p0 -.-> n0",
-    "  n3 -.-> p0",
-    "  n4 -.-> p0",
+    '  p0 -.->|"Credit request"| n0',
+    '  n3 -.->|"Credit note"| p0',
+    '  n4 -.->|"Refusal with its reason"| p0',
   ]);
   assert.deepEqual(d.nodes.map((n) => n.node), ["n0", "n1", "n2", "n3", "n4"]);
 });
@@ -391,11 +391,11 @@ test("a question, a split and a join are named by their steps", () => {
 });
 
 test("a message has two ends, an entity's id or an outside party's words", () => {
-  // the example's message between its two flows, seen from each
-  const sent = { from: { id: S("build-a-change", "change-handed-to-release"), name: "Change handed to release" }, to: { id: F("publish-a-release"), name: "Publish a release" }, name: "Release requested" };
+  // the example's message between its two flows, seen from each, named by its row in both
+  const sent = { from: { id: S("build-a-change", "change-handed-to-release"), name: "Change handed to release" }, to: { id: F("publish-a-release"), name: "Publish a release" }, name: "Reviewed change" };
   assert.deepEqual(steps(s, F("build-a-change")).messages, [sent]);
   assert.deepEqual(steps(s, F("publish-a-release")).messages, [
-    { from: { id: F("build-a-change"), name: "Build a change" }, to: { id: S("publish-a-release", "release-requested"), name: "Release requested" }, name: null },
+    { from: { id: F("build-a-change"), name: "Build a change" }, to: { id: S("publish-a-release", "release-requested"), name: "Release requested" }, name: "Reviewed change" },
   ]);
   // and a clone in which the sending step also tells an outside party, in words
   const m = structuredClone(s);

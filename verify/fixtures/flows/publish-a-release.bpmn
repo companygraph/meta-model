@@ -3,7 +3,7 @@
   <collaboration id="Flow_01a26a19-51b0-7c0c-be4f-bbd345c56162_collaboration">
     <participant id="Flow_01a26a19-51b0-7c0c-be4f-bbd345c56162" name="Publish a release" processRef="Flow_01a26a19-51b0-7c0c-be4f-bbd345c56162_process" />
     <participant id="Party_01a26a19-4ebd-797a-bae0-5bb188ecb34a" name="Build a change" />
-    <messageFlow id="Message_01a26a19-508d-79c3-bffc-cd3d01a0263c_01a26a19-51e7-7964-9fed-96aff3003cf2" sourceRef="Party_01a26a19-4ebd-797a-bae0-5bb188ecb34a" targetRef="Step_01a26a19-51e7-7964-9fed-96aff3003cf2" />
+    <messageFlow id="Message_01a26a19-508d-79c3-bffc-cd3d01a0263c_01a26a19-51e7-7964-9fed-96aff3003cf2" name="Reviewed change" sourceRef="Party_01a26a19-4ebd-797a-bae0-5bb188ecb34a" targetRef="Step_01a26a19-51e7-7964-9fed-96aff3003cf2" />
   </collaboration>
   <process id="Flow_01a26a19-51b0-7c0c-be4f-bbd345c56162_process" name="Publish a release" isExecutable="false">
     <documentation>Starts when a reviewed change is handed over and ends when it runs for users and its page is live.</documentation>
@@ -130,6 +130,9 @@
       <bpmndi:BPMNEdge id="Message_01a26a19-508d-79c3-bffc-cd3d01a0263c_01a26a19-51e7-7964-9fed-96aff3003cf2_di" bpmnElement="Message_01a26a19-508d-79c3-bffc-cd3d01a0263c_01a26a19-51e7-7964-9fed-96aff3003cf2">
         <di:waypoint x="137" y="299" />
         <di:waypoint x="137" y="187" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="143" y="263" width="58" height="30" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Use_01a26a19-5220-7fbb-bde7-af8304545b3f_01a26a19-530a-7cb7-8470-5809a1b6dadb_di" bpmnElement="Use_01a26a19-5220-7fbb-bde7-af8304545b3f_01a26a19-530a-7cb7-8470-5809a1b6dadb">
         <di:waypoint x="296" y="137" />

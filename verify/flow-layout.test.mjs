@@ -102,7 +102,7 @@ test("each named thing has a label: events, the question, the answers, data refe
   const flow = (name) => g.flows.find((f) => f.name === name).key;
   const expected = [
     node("Specification approved"), node("Change handed to release"), node("Change accepted?"),
-    flow("yes"), flow("no"), ...l.refs.map((r) => r.key), g.messages.find((m) => m.name === "Release requested").key,
+    flow("yes"), flow("no"), ...l.refs.map((r) => r.key), g.messages.find((m) => m.name === "Reviewed change").key,
   ];
   assert.equal(l.refs.length, g.uses.length);
   assert.deepEqual(l.labels.map((x) => x.of).sort(), expected.sort());
@@ -341,7 +341,7 @@ test("a step that sends to a party and hears back from it shows the name of what
   // hears from it. What it sends is named by the step it reaches; what it hears reaches Tell the
   // kitchen itself, whose name stands beside it, and carries none.
   const { g, l } = seatOf(edit(step("cook-an-order", "cook-the-dishes"), "| Dishes served | |",
-    "| Dishes served | |\n\n## Sends\n\n| Type | Entity | Owner |\n| --- | --- | --- |\n| step | Tell the kitchen | Seat a party |"));
+    "| Dishes served | |\n\n## Sends\n\n| Type | Entity | Owner | Message |\n| --- | --- | --- | --- |\n| step | Tell the kitchen | Seat a party | |"));
   const tell = g.nodes.find((n) => n.name === "Tell the kitchen").key;
   const sent = g.messages.filter((m) => m.from === tell), heard = g.messages.filter((m) => m.to === tell);
   assert.equal(sent.length, 1);
@@ -423,9 +423,9 @@ test("a long answer at a stub in a lower lane keeps its name inside its own lane
 test("a narrow flow with many named messages to one party grows to hold them, each on the party's edge", () => {
   // Cook the dishes tells every step of Seat a party, so Cook an order sends it eight named messages.
   const rows = ["Party arrived", "Check the booking", "Offer a free table", "Show the party to the table", "Hand out the menus", "Tell the kitchen", "Party seated"]
-    .map((name) => `| step | ${name} | Seat a party |`);
+    .map((name) => `| step | ${name} | Seat a party | |`);
   const { graph: restaurant } = graphOf(tree(edit(step("cook-an-order", "cook-the-dishes"), "| Dishes served | |",
-    ["| Dishes served | |", "", "## Sends", "", "| Type | Entity | Owner |", "| --- | --- | --- |", ...rows].join("\n"))));
+    ["| Dishes served | |", "", "## Sends", "", "| Type | Entity | Owner | Message |", "| --- | --- | --- | --- |", ...rows].join("\n"))));
   const g = flowGraphOf(restaurant, restaurant.entities.find((e) => e.type === "flow" && e.name === "Cook an order").id), l = flowLayoutOf(g);
   const party = g.parties.find((p) => p.name === "Seat a party").key;
   assert.equal(g.messages.filter((m) => m.from === party || m.to === party).length, 8);
@@ -523,8 +523,10 @@ test("a flow with sixty messages to and from twelve parties is laid out in well 
 });
 
 // A flow of the restaurant's tree written anew: its page, its data objects and its steps, under
-// a folder named from its name.
+// a folder named from its name. A flow has one plain start, so a second start is a timer's, and
+// the tree gains that kind where a page names it.
 const written = (name, pages, objects = []) => (m) => {
+  if (pages.some((p) => p.kind === "Timer start")) m.set(`${K}/timer-start.md`, kind("Timer start", "timer-start-event"));
   const dir = name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
   m.set(`${F}/${dir}/${dir}.md`, flowPage({ h1: name, tagline: "A flow the layout is held to." }));
   if (!objects.length) m.set(`${F}/${dir}/flow-data-objects/README.md`, "# flow-data-objects\n\n> Nothing yet.\n");
@@ -543,7 +545,7 @@ test("two desks that each send one answer to the other's merge draw the two answ
       leadsTo: [["File the letter", "no"], ["Answer the parcel note", "yes"]] },
     { h1: "File the letter", tagline: "The letter goes in the file.", kind: "Task", lane: "Front desk", leadsTo: ["Letter filed"] },
     { h1: "Letter filed", tagline: "The letter is in the file.", kind: "End", lane: "Front desk" },
-    { h1: "Parcel arrived", tagline: "A parcel is at the back door.", kind: "Start", lane: "Back office", leadsTo: ["Open the parcel"] },
+    { h1: "Parcel arrived", tagline: "A parcel is at the back door.", kind: "Timer start", lane: "Back office", leadsTo: ["Open the parcel"] },
     { h1: "Open the parcel", tagline: "The back office opens the parcel.", kind: "Task", lane: "Back office", question: "For the front desk?",
       leadsTo: [["Answer the parcel note", "no"], ["File the letter", "yes"]] },
     { h1: "Answer the parcel note", tagline: "The back office answers the note in the parcel.", kind: "Task", lane: "Back office", leadsTo: ["Note answered"] },
@@ -612,7 +614,7 @@ const randomFlows = (seed, count, mode) => {
       return p;
     });
     if (second) {
-      const start = { h1: stepName(n), tagline: "More work comes in.", kind: rich && random() < 0.6 ? "Message start" : "Start", lane: lanes[below(lanes.length)], leadsTo: [stepName(second)] };
+      const start = { h1: stepName(n), tagline: "More work comes in.", kind: rich && random() < 0.6 ? "Message start" : "Timer start", lane: lanes[below(lanes.length)], leadsTo: [stepName(second)] };
       if (start.kind === "Message start") start.messageFrom = random() < 0.5 ? "Customer" : "Bank";
       pages.push(start);
     }
@@ -637,13 +639,13 @@ test("random flows the pack's checks pass are drawn with every invariant held, w
   // Several seeds, plain, rich and with many parties, written into one tree, which the checks
   // read once; every flow they pass is laid out and held to the invariants, and read again from
   // the graph in another order. A run is drawn whole and only its flows from the given one on are
-  // written, since the checks cost most of the time. Seeds 5 and 6 end in two starts that cross to
-  // neighboring columns, Work 5-068 and Work 6-055, which once drew two flows as one line; the
-  // five rich flows of seed 1 carry three to five messages each, to and from parties in more than
-  // one room below the pool; in the eight flows of seed 10 the first hears from the seven after
-  // it, two messages from one party at one step, which once drew two messages as one line; in the
-  // eight flows of seed 156 with long answers, Work 156-001 once drew a message to the party above
-  // through an answer's name of three lines.
+  // written, since the checks cost most of the time. Seeds 5 and 6 end in two starts, the second a
+  // timer's, that cross to neighboring columns, Work 5-068 and Work 6-055, which once drew two
+  // flows as one line; the five rich flows of seed 1 carry three to five messages each, to and
+  // from parties in more than one room below the pool; in the eight flows of seed 10 the first
+  // hears from the seven after it, two messages from one party at one step, which once drew two
+  // messages as one line; in the eight flows of seed 156 with long answers, Work 156-001 once drew
+  // a message to the party above through an answer's name of three lines.
   const RUNS = [[5, 69, "plain", 49], [6, 56, "plain", 36], [1003, 8, "rich", 0], [1, 5, "rich", 0], [10, 8, "parties", 0], [156, 8, "long", 0]];
   const flows = RUNS.flatMap(([seed, count, mode, from]) => randomFlows(seed, count, mode).slice(from));
   const files = tree((m) => { m.set(`${K}/message-catch.md`, kind("Message catch", "message-catch-event")); for (const f of flows) written(f.name, f.pages, f.objects)(m); return m; });
@@ -676,7 +678,7 @@ test("two desks whose first steps each lead to the other desk's next step draw t
     { h1: "Read the letter", tagline: "The front desk reads the letter.", kind: "Task", lane: "Front desk", leadsTo: ["Answer the parcel"] },
     { h1: "File the parcel", tagline: "The front desk files the parcel.", kind: "Task", lane: "Front desk", leadsTo: ["Letter filed"] },
     { h1: "Letter filed", tagline: "The letter is in the file.", kind: "End", lane: "Front desk" },
-    { h1: "Parcel arrived", tagline: "A parcel is at the back door.", kind: "Start", lane: "Back office", leadsTo: ["Open the parcel"] },
+    { h1: "Parcel arrived", tagline: "A parcel is at the back door.", kind: "Timer start", lane: "Back office", leadsTo: ["Open the parcel"] },
     { h1: "Open the parcel", tagline: "The back office opens the parcel.", kind: "Task", lane: "Back office", leadsTo: ["File the parcel"] },
     { h1: "Answer the parcel", tagline: "The back office answers the note in the parcel.", kind: "Task", lane: "Back office", leadsTo: ["Parcel answered"] },
     { h1: "Parcel answered", tagline: "The parcel is answered.", kind: "End", lane: "Back office" },
@@ -1034,7 +1036,7 @@ test("a message passes no name of its own step's way out, at its bottom or at it
       { h1: "Read the letter", tagline: "The front desk reads the letter.", kind: "Task", lane: "Front desk", leadsTo: [["Answer the parcel", when]], messageTo: "Bank" },
       { h1: "File the parcel", tagline: "The front desk files the parcel.", kind: "Task", lane: "Front desk", leadsTo: ["Letter filed"], messageTo: "Customer" },
       { h1: "Letter filed", tagline: "The letter is in the file.", kind: "End", lane: "Front desk" },
-      { h1: "Parcel arrived", tagline: "A parcel is at the back door.", kind: "Start", lane: "Back office", leadsTo: ["Open the parcel"] },
+      { h1: "Parcel arrived", tagline: "A parcel is at the back door.", kind: "Timer start", lane: "Back office", leadsTo: ["Open the parcel"] },
       { h1: "Open the parcel", tagline: "The back office opens the parcel.", kind: "Task", lane: "Back office", leadsTo: [["File the parcel", when]], messageTo: "Bank" },
       { h1: "Answer the parcel", tagline: "The back office answers the note in the parcel.", kind: "Task", lane: "Back office", leadsTo: ["Parcel answered"] },
       { h1: "Parcel answered", tagline: "The parcel is answered.", kind: "End", lane: "Back office" },
@@ -1122,7 +1124,7 @@ test("a message that turns into a band over the place where a flow turns out of 
     { h1: "Answer the customer", tagline: "The front desk writes back.", kind: "Task", lane: "Front desk", messageTo: "Customer", leadsTo: ["Close the day"] },
     { h1: "Close the day", tagline: "The front desk closes the day.", kind: "Task", lane: "Front desk", leadsTo: ["Day closed"] },
     { h1: "Day closed", tagline: "The day is closed.", kind: "End", lane: "Front desk" },
-    { h1: "Parcel arrived", tagline: "A parcel is at the back door.", kind: "Start", lane: "Back office", leadsTo: ["Weigh the parcel"] },
+    { h1: "Parcel arrived", tagline: "A parcel is at the back door.", kind: "Timer start", lane: "Back office", leadsTo: ["Weigh the parcel"] },
     { h1: "Weigh the parcel", tagline: "The back office weighs the parcel.", kind: "Task", lane: "Back office", question: "Too heavy?",
       leadsTo: [["Store the parcel", "no"], ["Close the day", "yes"]] },
     { h1: "Store the parcel", tagline: "The parcel goes on the shelf.", kind: "Task", lane: "Back office", leadsTo: ["Parcel stored"] },

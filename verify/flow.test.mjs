@@ -282,7 +282,7 @@ test("a flow with no steps that realizes a phase is held to neither its seats no
   assert.deepEqual(f, []);
 });
 
-const DISHES = step("cook-an-order", "dishes-served"), OFF = "| Type | Entity | Flow |", SENDS = "\n## Sends\n\n| Type | Entity | Owner |\n| --- | --- | --- |\n| flow | Supplier | |\n";
+const DISHES = step("cook-an-order", "dishes-served"), OFF = "| Type | Entity | Flow |", SENDS = "\n## Sends\n\n| Type | Entity | Owner | Message |\n| --- | --- | --- | --- |\n| flow | Supplier | | |\n";
 
 test("a message end whose Sends table is off the schema's header is the column check's alone", () => {
   const f = failures(tree((m) => m.set(DISHES, `${m.get(DISHES).replace("message-to: Guest\n", "")}${SENDS.replace("| Type | Entity | Owner |", OFF)}`)));
@@ -333,14 +333,15 @@ test("a step with answers and neither a question nor a split fails once", () => 
   assert.equal(f.length, 1);
 });
 
-test("two rows naming one start fail once", () => {
+test("two rows naming one start fail once as a start, and once as two rows under a split", () => {
   const f = failures(tree((m) => {
     edit(step("cook-an-order", "cook-the-dishes"), "lane: Cook", "lane: Cook\nsplit: parallel")(m);
     edit(step("cook-an-order", "cook-the-dishes"), "| Dishes served | |", "| Dishes served | |\n| Order announced | |\n| Order announced | |")(m);
     return m;
   }));
   assert.equal(only(f, "cook-the-dishes.md", "Order announced", "nothing leads to a start").length, 1, f.join("\n"));
-  assert.equal(f.length, 1);
+  assert.equal(only(f, "cook-the-dishes.md", '"Order announced" in two rows; with `split`').length, 1, f.join("\n"));
+  assert.equal(f.length, 2);
 });
 
 test("a seat named twice in executed-by that is no step's lane fails once", () => {
@@ -375,4 +376,63 @@ test("Sends on a step that may not send fails once", () => {
   const f = failures(tree((m) => m.set(step("run-an-evening", "doors-opened"), `${m.get(step("run-an-evening", "doors-opened"))}${SENDS}`)));
   assert.equal(only(f, "doors-opened.md", '"## Sends"', "stands only on").length, 1, f.join("\n"));
   assert.equal(f.length, 1);
+});
+
+// What a file made from a flow is linted for, held on the pages: one plain start, a split only
+// where the path leads to more than one step, each step in one row under a split, and a message
+// named only where one is sent or received.
+const walkIn = (k, field = "") => (m) => m.set(step("seat-a-party", "walk-in"), [
+  "---", "source: Local", `kind: ${k}`, ...(field ? [field] : []), "---", "", "# Walk in", "", "> A party walks in with no booking.", "",
+  "## Leads to", "", "| Step | When |", "| --- | --- |", "| Offer a free table | |", "",
+].join("\n"));
+
+test("a flow with two plain starts fails once, naming both", () => {
+  const f = failures(tree(walkIn("Start")));
+  assert.equal(only(f, "seat-a-party.md", "2 of start-event", '"Party arrived", "Walk in"', "one at most").length, 1, f.join("\n"));
+  assert.equal(f.length, 1);
+});
+
+test("a start by a message beside a plain start passes", () => {
+  assert.deepEqual(failures(tree(walkIn("Message start", "message-from: Guest"))), []);
+});
+
+test("a question or a split on a step that leads to one step fails once", () => {
+  const OFFER = step("seat-a-party", "offer-a-free-table");
+  const asked = failures(tree((m) => edit(OFFER, "| Show the party to the table | |", "| Show the party to the table | yes |")(edit(OFFER, "lane: Host", "lane: Host\nquestion: Table free?")(m))));
+  assert.equal(only(asked, "offer-a-free-table.md", "carries `question`", "leads to one step").length, 1, asked.join("\n"));
+  assert.equal(asked.length, 1);
+  const split = failures(tree(edit(OFFER, "lane: Host", "lane: Host\nsplit: parallel")));
+  assert.equal(only(split, "offer-a-free-table.md", "carries `split`", "leads to one step").length, 1, split.join("\n"));
+  assert.equal(split.length, 1);
+  // Two rows to one step under a split lead to one step, and that is the finding.
+  const twice = failures(tree(edit(SHOW, "| Hand out the menus | |\n", "| Tell the kitchen | |\n")));
+  assert.equal(only(twice, "show-the-party-to-the-table.md", "carries `split`", "leads to one step").length, 1, twice.join("\n"));
+});
+
+test("a split that names one step in two rows fails once", () => {
+  const f = failures(tree(edit(SHOW, "| Tell the kitchen | |", "| Tell the kitchen | |\n| Tell the kitchen | |")));
+  assert.equal(only(f, "show-the-party-to-the-table.md", '"Tell the kitchen" in two rows; with `split`').length, 1, f.join("\n"));
+  assert.equal(f.length, 1);
+});
+
+test("a message named on a step that sends and receives nothing fails once", () => {
+  const f = failures(tree(edit(step("seat-a-party", "hand-out-the-menus"), "lane: Host", "lane: Host\nmessage: Menus")));
+  assert.equal(only(f, "hand-out-the-menus.md", "carries `message`", "`message-to`, `message-from`, \"## Sends\"").length, 1, f.join("\n"));
+  assert.equal(f.length, 1);
+});
+
+test("a message named beside message-to, message-from or a Sends row passes, and a Message on a row too", () => {
+  const f = failures(tree((m) => {
+    edit(DISHES, "message-to: Guest", "message-to: Guest\nmessage: Dishes")(m);
+    edit(TELL, "lane: Table tablet", "lane: Table tablet\nmessage: Table seated")(m);
+    edit(TELL, `${ROW} |`, `${ROW} Party at table 4 |`)(m);
+    return walkIn("Message start", "message-from: Guest\nmessage: Walk-in request")(m);
+  }));
+  assert.deepEqual(f, []);
+});
+
+test("a message beside a Sends table off the schema's header is the column check's alone", () => {
+  const f = failures(tree((m) => edit(TELL, "lane: Table tablet", "lane: Table tablet\nmessage: Table seated")(edit(TELL, "| Type | Entity | Owner |", OFF)(m))));
+  assert.equal(f.length, 1, f.join("\n"));
+  assert.ok(f[0].includes("Type|Entity|Flow"), f[0]);
 });
