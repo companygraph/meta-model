@@ -112,6 +112,12 @@ test("with a question, a row without an answer fails, and so do two rows with on
   assert.equal(only(b, "check-the-booking.md", '"yes"', "twice").length, 1, b.join("\n"));
 });
 
+test("with a question, two rows that lead to one step fail once, naming it", () => {
+  const f = failures(tree(edit(CHECK, "| Offer a free table | no |", "| Offer a free table | no |\n| Offer a free table | full |")));
+  assert.equal(only(f, "check-the-booking.md", '"Offer a free table" in two rows').length, 1, f.join("\n"));
+  assert.equal(f.length, 1);
+});
+
 test("without a question, a row that carries an answer fails", () => {
   const f = failures(tree(edit(SHOW, "| Tell the kitchen | |", "| Tell the kitchen | always |")));
   assert.equal(only(f, "show-the-party-to-the-table.md", "no `question`").length, 1, f.join("\n"));

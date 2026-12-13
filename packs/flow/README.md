@@ -96,7 +96,7 @@ Each check reads a step's element through its kind, and each ships with the pack
 - A flow data object is named by at least one `## Data` row of its flow.
 - Where a flow that has steps realizes a phase, every `lane` that is a seat is one the phase names, as `owner` or `escalation-authority` or in `executed-by`, `supported-by` or `gate-approvers`, and every seat in `executed-by` is the lane of at least one step.
 - Where a flow that has steps realizes a phase, each row of the phase's `## What it produces` is the name of a flow data object that a step of the flow writes.
-- A step with more than one row in `## Leads to` carries `question` or `split` and never both; with `question`, every row carries a `When` and no two are alike, and without it no row carries one.
+- A step with more than one row in `## Leads to` carries `question` or `split` and never both; with `question`, every row carries a `When`, no two are alike and no two name the same step, and without it no row carries one.
 - `## Realizes` holds at most one row.
 
 What else a single page says is held by the grammar: `element`, `split`, `join`, `Access` and the `Type` of a `## Realizes` or `## Sends` row by R8, `kind`, `calls`, `realizes`, `features` and every row's reference by R4, and `lane` by R4 where it resolves.
