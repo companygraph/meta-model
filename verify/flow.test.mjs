@@ -204,6 +204,31 @@ test("a data object in a flow with no steps is held to nothing", () => {
   assert.deepEqual(f, []);
 });
 
+// A flow's schema lists neither its steps nor its data objects, so a flow's folder need hold
+// neither folder (R6): Git keeps a folder only with a file in it, and asking for one asked for a
+// page that need not exist. Cook an order names no data object; its folder held only a README.
+test("a flow with no data objects passes", () => {
+  assert.deepEqual(failures(tree((m) => { m.delete(`${F}/cook-an-order/flow-data-objects/README.md`); return m; })), []);
+});
+
+test("a flow with no steps yet passes", () => {
+  const f = failures(tree((m) => {
+    m.delete(`${F}/supplier/steps/README.md`);
+    m.delete(`${F}/supplier/flow-data-objects/README.md`);
+    return m;
+  }));
+  assert.deepEqual(f, []);
+});
+
+test("an owned folder that is there is read as before", () => {
+  const f = failures(tree((m) => {
+    m.delete(`${F}/cook-an-order/flow-data-objects/README.md`);
+    return edit(step("cook-an-order", "cook-the-dishes"), "kind: Task", "kind: Tusk")(m);
+  }));
+  assert.equal(f.length, 1, f.join("\n"));
+  assert.ok(f[0].includes("cook-the-dishes.md") && f[0].includes("(R4)"), f[0]);
+});
+
 const SEATING = "model/processes/service/phases/seating.md";
 
 test("a lane that is a seat the phase does not name fails on the step", () => {

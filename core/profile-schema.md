@@ -10,7 +10,7 @@ id: 01a02f3d-4e30-7b02-9ed7-cc37d8a2aa93
 
 `model/profiles/<profile>/<profile>.md`
 
-A profile owns experiences, so it is a folder rather than a file: `profiles/<profile>/` holds the profile's own file and an `experiences/` folder beside it. Removing a person is then one operation and an orphaned experience is unrepresentable.
+A profile owns experiences, so it is a folder rather than a file: `profiles/<profile>/` holds the profile's own file and, once it has an experience, an `experiences/` folder beside it. Removing a person is then one operation and an orphaned experience is unrepresentable.
 
 ## Frontmatter
 
