@@ -59,6 +59,24 @@ export type FlowGraph = {
         name: string | null;
     }[];
 };
+export type SuccessPath = {
+    /**
+     * one for each marked end a start reaches, in the order of the flow graph's nodes
+     */
+    ways: {
+        end: string;
+        nodes: string[];
+        flows: string[];
+    }[];
+    /**
+     * every node on a way, once, in the order the ways first meet it
+     */
+    nodes: string[];
+    /**
+     * every sequence flow on a way, once, in the order the ways first meet it
+     */
+    flows: string[];
+};
 export type FlowNode = {
     key: string;
     kind: "step" | "gateway";
@@ -87,6 +105,10 @@ export type FlowNode = {
      * the called flow's id
      */
     calls: string | null;
+    /**
+     * "success" on a step whose `outcome` says the flow has done what it is for there; null on every other step and on a gateway
+     */
+    outcome: "success" | null;
 };
 /** @import { Entity, Edge, InstanceGraph } from "./instance.mjs" */
 /**
@@ -105,6 +127,15 @@ export type FlowNode = {
  * @property {{ key: string, from: string, to: string, name: string | null }[]} messages   an end is a node key, a party key or the flow's own key
  */
 /**
+ * A flow's success path, by key: for each end a step marks a success, the shortest way a start
+ * reaches it, with every branch of a parallel split it passes. A way's nodes stand in the order a
+ * walk from its start meets them, and its sequence flows in the order of the nodes they leave.
+ * @typedef {object} SuccessPath
+ * @property {{ end: string, nodes: string[], flows: string[] }[]} ways   one for each marked end a start reaches, in the order of the flow graph's nodes
+ * @property {string[]} nodes   every node on a way, once, in the order the ways first meet it
+ * @property {string[]} flows   every sequence flow on a way, once, in the order the ways first meet it
+ */
+/**
  * @typedef {object} FlowNode
  * @property {string} key
  * @property {"step" | "gateway"} kind
@@ -115,6 +146,7 @@ export type FlowNode = {
  * @property {string | null} tagline
  * @property {string | null} lane  a lane's key, null where the flow has no lanes
  * @property {string | null} calls the called flow's id
+ * @property {"success" | null} outcome  "success" on a step whose `outcome` says the flow has done what it is for there; null on every other step and on a gateway
  */
 /** Why a flow cannot be read: no flow by that id, a flow with no steps, or a path that cannot be followed. */
 export declare class FlowError extends Error {
@@ -132,6 +164,11 @@ export declare class FlowError extends Error {
  * @returns {FlowGraph}
  */
 export declare function flowGraphOf(graph: InstanceGraph, id: string): FlowGraph;
+/**
+ * @param {FlowGraph} flowGraph
+ * @returns {SuccessPath}
+ */
+export declare function successPathOf(flowGraph: FlowGraph): SuccessPath;
 export type Box = {
     x: number;
     y: number;
