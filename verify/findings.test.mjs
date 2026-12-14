@@ -295,7 +295,10 @@ const CASES = [
   { check: "a page that is the inside of another agrees with it", name: "a lane the phase does not name", changes: [copy("model/seats/reviewer.md", "model/seats/release-manager.md", ["01a0a6b8-7e80-74e2-8c05-e4518d7679c9", FRESH], ["# Reviewer", "# Release Manager"]), edit(RTC, "lane: Reviewer", "lane: Release Manager")],
     failures: ['model/flows/build-a-change/steps/review-the-change.md: `lane` names the seat "Release Manager", which phase "Build" names in none of `owner`, `escalation-authority`, `executed-by`, `supported-by`, `gate-approvers`; the steps of a flow that realizes a phase are done by its seats (R16)'] },
   { check: "a page that is the inside of another agrees with it", name: "a seat no lane has", changes: [edit(RTC, "lane: Reviewer", "lane: Backend Engineer"), edit(`${FLOW}/steps/read-the-draft-page.md`, "lane: Reviewer", "lane: Backend Engineer")],
-    failures: ['model/flows/build-a-change/build-a-change.md: realizes phase "Build", whose `executed-by` names "Reviewer", and no step has it as its `lane` (R16)'] },  { check: "a one-level field names a page that leaves it empty", changes: [edit(BILLING, "kind: Service\n", "kind: Service\ninstance-of: Invoice mailer\n"), edit(MAILER, "kind: SaaS\n", "kind: SaaS\ninstance-of: Beacon cluster\n")],
+    failures: ['model/flows/build-a-change/build-a-change.md: realizes phase "Build", whose `executed-by` names "Reviewer", and no step has it as its `lane` (R16)'] },
+  { check: "a page that is the inside of another agrees with it", name: "a deliverable no step writes", changes: [edit(BUILD, "| Draft page | The customer-facing description of what changed, unpublished |\n", "| Draft page | The customer-facing description of what changed, unpublished |\n| Release notes | What the release says it changed |\n")],
+    failures: ['model/flows/build-a-change/build-a-change.md: realizes phase "Build", which produces "Release notes", and no step writes a flow-data-object of that name (R16)'] },
+  { check: "a one-level field names a page that leaves it empty", changes: [edit(BILLING, "kind: Service\n", "kind: Service\ninstance-of: Invoice mailer\n"), edit(MAILER, "kind: SaaS\n", "kind: SaaS\ninstance-of: Beacon cluster\n")],
     failures: ['model/systems/billing-service.md names "Invoice mailer" in `instance-of`, which is itself `instance-of` "Beacon cluster"; a copy is a copy of the software, never of another copy (R16)'] },
   { check: "what a page names in a field stands at its level or below", changes: [edit(FIND, "level: subfunction", "level: summary")],
     failures: ['model/use-cases/download-an-invoice.md: `includes` names "Find an invoice", whose `level` is `summary`, above this page\'s `user goal`; what a page names there stands at its `level` or below (R16)'] },
@@ -345,6 +348,9 @@ const CASES = [
     failures: ['model/bounded-contexts/tasks/concept-designs/task.md: the "## Attributes" row "Reference" fills `Term` and `Type`; a row fills exactly one of them (R16)'] },
   { check: "a reference names an entity of the kind its schema says", graph: true, changes: [edit(TASK, "| Type | Task Type | |", "| Type | Task | |")],
     failures: ['model/bounded-contexts/tasks/concept-designs/task.md: `Term` in "## Attributes" names "Task", a concept-design of kind `entity`; it names one of kind `value object` (R16)'] },
+  { check: "a reference names an entity of the kind its schema says", name: "another page", graph: true, changes: [edit(TASK, "| Type | Task Type | |", "| Type | Task Link | |")],
+    failures: ['model/bounded-contexts/tasks/concept-designs/task.md: `Term` in "## Attributes" names "Task Link", a concept-design of kind `entity`; it names one of kind `value object` (R16)'] },
+
   // The stems of Appendix A no case above reaches: lines whose finding will carry a scope or
   // rule other than its check's default, or a bare form. Each is pinned here, before the checks
   // change, as the cases above are.
@@ -566,7 +572,10 @@ const OVERRIDES = {
   "a table row names an entity that carries what the row needs: a lead": { related: [AI] },
   "a table row names an entity that carries what the row needs: in the line": { related: [AI] },
   "a table that names one kind of entity names the other beside it: default": { related: [AI, "model/profiles/build-agent/build-agent.md"] },
+  "a table names only what the page's other table names, each as its column asks, once: not a person of the group": { related: ["model/profiles/ines-marchetti/ines-marchetti.md"] },
   "a table names only what the page's other table names, each as its column asks, once: not an agent": { related: ["model/profiles/tomas-reyes/tomas-reyes.md"] },
+  "a page that is the inside of another agrees with it: a deliverable no step writes": { related: [BUILD] },
+  "a reference names an entity of the kind its schema says: another page": { related: ["model/bounded-contexts/tasks/concept-designs/task-link.md"] },
   "a table names only what the page's other table names, each as its column asks, once: twice": { scope: PAGE },
   "a control holds the gap of another toward what that one is for: itself": { scope: PAGE },
   "a replaced entity carries one status, and not the one most others carry: default": { related: ["model/decisions/2023-billing-leaves-again.md"] },
