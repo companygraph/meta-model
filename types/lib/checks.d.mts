@@ -404,6 +404,7 @@ export type Finding = {
     check: string;
     rule: string;
     scope: "page" | "reference" | "cross-page" | "schema";
+    held: boolean;
     message: string;
     bare?: true;
 };
@@ -503,7 +504,7 @@ export declare const lastDayOf: (date: string) => string;
  * @param {{ files: InstanceFiles, core?: string, model?: string, fail: (message: string) => void, finding?: (record: Finding) => void, note?: (message: string) => void, today?: string, requireSchemaIds?: boolean, packs?: PackRef[] }} options
  * @returns {Check[]}
  */
-export declare function instanceChecks({ files, core, model, fail, finding, note, today, requireSchemaIds, packs }: {
+export declare function instanceChecks({ files, core, model, fail: legacyFail, finding, note, today, requireSchemaIds, packs }: {
     files: InstanceFiles;
     core?: string;
     model?: string;

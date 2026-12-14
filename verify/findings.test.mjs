@@ -489,13 +489,13 @@ const SCOPE = {
 // does not open with the path it is about.
 const OVERRIDES = {
   "the container holds what the types imply: stray at the top": { bare: true, path: "model/strays.md" },
-  "the container holds what the types imply: singular missing": { bare: true, path: "model/localization.md" },
+  "the container holds what the types imply: singular missing": { bare: true, path: "model/localization.md", held: true },
   "the container holds what the types imply: not markdown": { bare: true, path: "model/features/notes.txt" },
   "the container holds what the types imply: not owned here": { bare: true, path: "model/profiles/tomas-reyes/notes", rule: "R5" },
   "the container holds what the types imply: readme in an owner": { bare: true, path: "model/profiles/tomas-reyes/README.md" },
-  "the container holds what the types imply: no container": { bare: true, path: "model" },
-  "the container holds what the types imply: owner without its file": { bare: true, path: "model/profiles/ghost" },
-  "the container holds what the types imply: owner without an owned folder": [{ bare: true, path: "model/processes/delivery" }, ...Array(4).fill({ check: "references resolve" })],
+  "the container holds what the types imply: no container": { bare: true, path: "model", held: true },
+  "the container holds what the types imply: owner without its file": { bare: true, path: "model/profiles/ghost", held: true },
+  "the container holds what the types imply: owner without an owned folder": [{ bare: true, path: "model/processes/delivery", held: true }, ...Array(4).fill({ check: "references resolve" })],
   "references resolve: wrong type": { related: ["model/products/billing-console.md"] },
   "references resolve: a list where one is named": { scope: PAGE, rule: "R9" },
   "references resolve: by: unknown type": { scope: PAGE },
@@ -543,7 +543,7 @@ const OVERRIDES = {
   "an image field names a square picture beside its page, and every image is named: not square": { scope: SCHEMA },
   "an image field names a square picture beside its page, and every image is named: too small": { scope: SCHEMA },
   "an image field names a square picture beside its page, and every image is named: too heavy": { scope: SCHEMA },
-  "an image field names a square picture beside its page, and every image is named: named by no page": { scope: SCHEMA },
+  "an image field names a square picture beside its page, and every image is named: named by no page": { scope: SCHEMA, held: true },
   "every entity carries an id in the declared format, and no two share one: the identifier page itself": [{}, { check: "enum values are listed, and written values are among them" }],
   "filenames derive, or take the form their schema states: no H1": { rule: "R2" },
   "filenames derive, or take the form their schema states: both derive": [
@@ -555,11 +555,13 @@ const OVERRIDES = {
   "a flow runs from a start to an end: no start": [{}, { check: "an entity that gathers others gathers enough of them" }],
   "a flow has one plain start at most: default": { related: [`${FLOW}/steps/specification-approved-again.md`, SA] },
   "a start is led to by nothing, an end leads nowhere, and a join stands where paths meet: led to a start": { related: [SA] },
+  "a start is led to by nothing, an end leads nowhere, and a join stands where paths meet: an end leads on": { related: ["model/step-kinds/message-sent.md"] },
+  "a start is led to by nothing, an end leads nowhere, and a join stands where paths meet: an end asks": { related: ["model/step-kinds/message-sent.md"] },
   "a field or a section stands only where the page's kind allows it: on another kind": { related: ["model/step-kinds/task.md"] },
   "a field or a section stands only where the page's kind allows it: none where always": { related: ["model/step-kinds/message-sent.md"] },
   "a message goes to another flow and lands on a step that receives: own flow": { scope: REFERENCE, related: [RTC] },
   "a message goes to another flow and lands on a step that receives: lands on a task": { related: ["model/flows/publish-a-release/steps/publish-the-page.md"] },
-  "a page that is the inside of another agrees with it: a lane the phase does not name": { related: [BUILD, "model/seats/release-manager.md"] },
+  "a page that is the inside of another agrees with it: a lane the phase does not name": { related: [`${FLOW}/build-a-change.md`, BUILD, "model/seats/release-manager.md"] },
   "a page that is the inside of another agrees with it: a seat no lane has": { related: [BUILD, "model/seats/reviewer.md"] },
   "a one-level field names a page that leaves it empty: default": { bare: true, path: BILLING, related: [MAILER] },
   "what a page names in a field stands at its level or below: default": { related: [FIND] },
@@ -582,6 +584,10 @@ const OVERRIDES = {
   "a replaced entity carries one status, and not the one most others carry: replaced with two statuses": { bare: true, path: DEC, related: ["model/decisions/2023-billing-leaves-again.md"] },
 };
 
+// Whether a reader that loads pages in batches holds a finding of each reach until the batch is
+// complete (design §4); the five schema findings a later file or page can clear say so above.
+const HELD = { [PAGE]: false, [REFERENCE]: true, [CROSS]: true, [SCHEMA]: false };
+
 const titleOf = (c) => `${c.check}: ${c.name ?? "default"}`;
 
 // The findings a case's golden lines are, with the case's overrides laid over the defaults.
@@ -592,9 +598,10 @@ const expectedOf = (c) =>
     const check = o.check ?? c.check;
     const path = o.path ?? line.slice(0, line.indexOf(": "));
     if (!o.bare) assert.ok(line.startsWith(`${path}: `), `the golden line opens with ${path}: `);
-    return { path, related: o.related ?? [], check, rule: o.rule ?? RULE_OF.get(check), scope: o.scope ?? SCOPE[check], message: o.bare ? line : line.slice(path.length + 2), bare: o.bare ?? false };
+    const scope = o.scope ?? SCOPE[check];
+    return { path, related: o.related ?? [], check, rule: o.rule ?? RULE_OF.get(check), scope, held: o.held ?? HELD[scope], message: o.bare ? line : line.slice(path.length + 2), bare: o.bare ?? false };
   });
-const shapeOf = (f) => ({ path: f.path, related: f.related ?? [], check: f.check, rule: f.rule, scope: f.scope, message: f.message, bare: f.bare ?? false });
+const shapeOf = (f) => ({ path: f.path, related: f.related ?? [], check: f.check, rule: f.rule, scope: f.scope, held: f.held, message: f.message, bare: f.bare ?? false });
 
 test("the example raises nothing, so each case below raises only what its change breaks", () => {
   const { failures, findings } = run(tree());
@@ -705,8 +712,8 @@ test("no check in instanceChecks calls fail itself, so none can raise a failure 
   const source = fs.readFileSync(new URL("../lib/checks.mjs", import.meta.url), "utf8");
   const start = source.indexOf("export function instanceChecks(");
   assert.ok(start >= 0, "instanceChecks is exported");
-  // The body begins after the parameter list, where the `fail` of the signature and of the
-  // destructuring stands, and ends at the function's closing brace in the first column.
+  // The body begins after the parameter list, where the `fail` of the signature and its binding
+  // to `legacyFail` stand, and ends at the function's closing brace in the first column.
   const open = source.indexOf(") {\n", start) + 4;
   const close = source.indexOf("\n}\n", open);
   const body = source.slice(open, close).split("\n");
@@ -721,7 +728,7 @@ test("the declarations publish Finding, Check.scope, the finding callback and fi
   const dts = fs.readFileSync(new URL("../types/lib/checks.d.mts", import.meta.url), "utf8");
   const finding = dts.match(/export type Finding = \{([^}]*)\};/)?.[1];
   assert.ok(finding, "Finding is exported");
-  for (const field of ["path: string;", "related?: string[];", "check: string;", "rule: string;", 'scope: "page" | "reference" | "cross-page" | "schema";', "message: string;", "bare?: true;"])
+  for (const field of ["path: string;", "related?: string[];", "check: string;", "rule: string;", 'scope: "page" | "reference" | "cross-page" | "schema";', "held: boolean;", "message: string;", "bare?: true;"])
     assert.ok(finding.includes(field), `Finding carries ${field}`);
   const check = dts.match(/export type Check = \{([^}]*)\};/)?.[1];
   assert.ok(check?.includes('scope?: "page" | "reference" | "cross-page" | "schema";'), "Check carries an optional scope");
