@@ -171,9 +171,16 @@ test("outcome on an end whose kind is a terminate end passes", () => {
 
 // R8's change, owed separately, refuses a list; until then the checks let it pass and the draw
 // reads no mark from it.
-test("an outcome written as a block list passes the checks today and draws nothing", () => {
-  const f = failures(tree(edit(step("run-an-evening", "doors-closed"), "kind: End", "kind: End\noutcome:\n  - success")));
-  assert.equal(only(f, "`outcome`").length, 0, f.join("\n"));
+// An enum holds one of its values (R8): a field written as a list would say the page carries
+// the mark while the reading, which takes one value, draws nothing, so the list fails here
+// rather than passing in silence. `join` shows the rule is R8's and not the flow pack's.
+test("an outcome or a join written as a list fails, since an enum holds one value", () => {
+  for (const [field, value] of [["outcome", "success"], ["join", "parallel"]]) {
+    for (const written of [`${field}:\n  - ${value}`, `${field}: [${value}]`]) {
+      const f = failures(tree(edit(step("run-an-evening", "doors-closed"), "kind: End", `kind: End\n${written}`)));
+      assert.equal(only(f, "doors-closed.md", `\`${field}\``, "carries a list", "(R8)").length, 1, `${written}\n${f.join("\n")}`);
+    }
+  }
 });
 
 test("a start that sends, and a task that says who its message is from, each fail", () => {
