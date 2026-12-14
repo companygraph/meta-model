@@ -37,6 +37,7 @@
 ### Task 1: The mark and the check
 
 **Files:**
+
 - Modify: `packs/flow/step-schema.md` (Frontmatter table, after the `join` row; Writing rules)
 - Modify: `lib/checks.mjs:362-366` (the `step` entry's `standsOn`)
 - Modify: `packs/flow/README.md` (“What the checks hold”)
@@ -44,6 +45,7 @@
 - Test: `verify/flow.test.mjs`
 
 **Interfaces:**
+
 - Produces: `stepPage({ …, outcome })` in the fixture writes `outcome: <value>` after `join`; later tasks mark ends with it.
 
 - [ ] **Step 1: Write the failing tests** in `verify/flow.test.mjs`, beside the `calls` case at line 132, with the file's own `failures`, `tree`, `edit`, `step` and `only` helpers:
@@ -60,6 +62,7 @@
 ### Task 2: The success path
 
 **Files:**
+
 - Modify: `lib/flow.mjs` (`FlowNode` typedef at line 31; step node at line 273; gateway node at line 263; new export after `flowGraphOf`)
 - Modify: `example/model/flows/build-a-change/steps/change-handed-to-release.md`, `example/model/flows/credit-a-charge/steps/credit-note-sent.md`, `example/model/flows/publish-a-release/steps/change-released.md` (each gains `outcome: success`; `request-declined.md` stays unmarked)
 - Create: `verify/flow-success.test.mjs`
@@ -68,6 +71,7 @@
 - Modify: `types/lib/flow.d.mts` (written by `npm run build`)
 
 **Interfaces:**
+
 - Consumes: `stepPage({ outcome })` from Task 1.
 - Produces: `FlowNode.outcome: "success" | null` (null on every gateway and on a step without the field or with any other value); `export function successPathOf(flowGraph: FlowGraph): SuccessPath` where `SuccessPath = { ways: { end: string, nodes: string[], flows: string[] }[], nodes: string[], flows: string[] }` — `end` and `nodes` are node keys, `flows` sequence flow keys; a way's `nodes` in walk order from its start to its end; `ways` in the flow graph's order of nodes for their ends, one per marked end a start reaches; the top-level `nodes` and `flows` the union, each key once, in the order first met walking the ways in order.
 
@@ -93,12 +97,14 @@
 ### Task 3: The answer names the ways
 
 **Files:**
+
 - Modify: `lib/diagram.mjs:1395-1420` (the comment and JSDoc of `stepsDiagram`), `:1504-1510` (its return), `:1520-1530` (`fileOf` takes the path)
 - Test: `verify/diagram-steps.test.mjs`
 - Modify: `README.md:54` (the `./diagram` sentence says a flow's answer names its success path)
 - Modify: `types/lib/diagram.d.mts` (written by `npm run build`)
 
 **Interfaces:**
+
 - Consumes: `successPathOf` and `SuccessPath` from Task 2.
 - Produces: `steps` answers `success: { ways: { end: string; steps: string[] }[]; elements?: string[] }` — `end` and `steps` entity ids (a way's step nodes in walk order, gateways left out), `elements` with `file` only: the way's node keys and flow keys from the top-level union, which are the file's element ids, each once.
 
