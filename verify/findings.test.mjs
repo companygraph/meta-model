@@ -267,7 +267,8 @@ const CASES = [
   // The example's only plain start is this step, so taking it away also leaves its step kind unnamed.
   { check: "a flow runs from a start to an end", name: "no start", changes: [edit(SA, "kind: Start", "kind: Task")],
     failures: ["model/flows/build-a-change/build-a-change.md: its steps name no start; a flow that has steps begins at a start (R16)", "model/step-kinds/start.md: 0 step pages name it in `kind`; a step-kind gathers at least 1, and one nobody names is vocabulary nobody uses: name it from a page or remove it (R16)"] },
-  { check: "a flow runs from a start to an end", name: "no end", changes: [edit(CHR, "kind: Message sent", "kind: Task")],
+  // The end says it is a success, and only an end may, so the step that stops being one drops its `outcome` too.
+  { check: "a flow runs from a start to an end", name: "no end", changes: [edit(CHR, "kind: Message sent\noutcome: success", "kind: Task")],
     failures: ["model/flows/build-a-change/build-a-change.md: its steps name no end; a flow that has steps finishes at an end (R16)"] },
   { check: "a flow runs from a start to an end", name: "unreached", changes: [edit(RTC, "| Fix the findings | no |", "| Write the change | no |")],
     failures: ['model/flows/build-a-change/steps/fix-the-findings.md: is reached from no start along "## Leads to" (R16)'] },
@@ -294,8 +295,7 @@ const CASES = [
   { check: "a page that is the inside of another agrees with it", name: "a lane the phase does not name", changes: [copy("model/seats/reviewer.md", "model/seats/release-manager.md", ["01a0a6b8-7e80-74e2-8c05-e4518d7679c9", FRESH], ["# Reviewer", "# Release Manager"]), edit(RTC, "lane: Reviewer", "lane: Release Manager")],
     failures: ['model/flows/build-a-change/steps/review-the-change.md: `lane` names the seat "Release Manager", which phase "Build" names in none of `owner`, `escalation-authority`, `executed-by`, `supported-by`, `gate-approvers`; the steps of a flow that realizes a phase are done by its seats (R16)'] },
   { check: "a page that is the inside of another agrees with it", name: "a seat no lane has", changes: [edit(RTC, "lane: Reviewer", "lane: Backend Engineer"), edit(`${FLOW}/steps/read-the-draft-page.md`, "lane: Reviewer", "lane: Backend Engineer")],
-    failures: ['model/flows/build-a-change/build-a-change.md: realizes phase "Build", whose `executed-by` names "Reviewer", and no step has it as its `lane` (R16)'] },
-  { check: "a one-level field names a page that leaves it empty", changes: [edit(BILLING, "kind: Service\n", "kind: Service\ninstance-of: Invoice mailer\n"), edit(MAILER, "kind: SaaS\n", "kind: SaaS\ninstance-of: Beacon cluster\n")],
+    failures: ['model/flows/build-a-change/build-a-change.md: realizes phase "Build", whose `executed-by` names "Reviewer", and no step has it as its `lane` (R16)'] },  { check: "a one-level field names a page that leaves it empty", changes: [edit(BILLING, "kind: Service\n", "kind: Service\ninstance-of: Invoice mailer\n"), edit(MAILER, "kind: SaaS\n", "kind: SaaS\ninstance-of: Beacon cluster\n")],
     failures: ['model/systems/billing-service.md names "Invoice mailer" in `instance-of`, which is itself `instance-of` "Beacon cluster"; a copy is a copy of the software, never of another copy (R16)'] },
   { check: "what a page names in a field stands at its level or below", changes: [edit(FIND, "level: subfunction", "level: summary")],
     failures: ['model/use-cases/download-an-invoice.md: `includes` names "Find an invoice", whose `level` is `summary`, above this page\'s `user goal`; what a page names there stands at its `level` or below (R16)'] },
@@ -345,7 +345,6 @@ const CASES = [
     failures: ['model/bounded-contexts/tasks/concept-designs/task.md: the "## Attributes" row "Reference" fills `Term` and `Type`; a row fills exactly one of them (R16)'] },
   { check: "a reference names an entity of the kind its schema says", graph: true, changes: [edit(TASK, "| Type | Task Type | |", "| Type | Task | |")],
     failures: ['model/bounded-contexts/tasks/concept-designs/task.md: `Term` in "## Attributes" names "Task", a concept-design of kind `entity`; it names one of kind `value object` (R16)'] },
-
   // The stems of Appendix A no case above reaches: lines whose finding will carry a scope or
   // rule other than its check's default, or a bare form. Each is pinned here, before the checks
   // change, as the cases above are.

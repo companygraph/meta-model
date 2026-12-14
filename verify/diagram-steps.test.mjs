@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { diagram, label, DiagramError } from "../lib/diagram.mjs";
+import { flowGraphOf } from "../lib/flow.mjs";
 import { exampleSource, coreAlone, idAt, fixtureRoot } from "./diagram-fixture.mjs";
 
 const s = exampleSource();
@@ -373,7 +374,7 @@ test("the path is every row of Leads to with its answer", () => {
   assert.deepEqual([d.splits, d.joins], [[], []]);
   // No other shape's answer carries them.
   const other = diagram(s, { shape: "process", id: I("processes/delivery") });
-  for (const field of ["path", "asks", "splits", "joins", "messages"]) assert.ok(!(field in other), field);
+  for (const field of ["path", "asks", "splits", "joins", "messages", "success"]) assert.ok(!(field in other), field);
 });
 
 test("a question, a split and a join are named by their steps", () => {
@@ -542,4 +543,53 @@ test("an answer carries no file unless it is asked for", () => {
 test("file is steps' alone", () => {
   for (const file of [true, false])
     refused(() => diagram(s, { shape: "process", id: I("processes/delivery"), file }), "invalid_argument", { argument: "file", reason: "not taken by process" });
+});
+
+test("the success path names each way's end and steps", () => {
+  const B = (slug) => S("build-a-change", slug);
+  const d = steps(s, F("build-a-change"));
+  assert.deepEqual(d.success, { ways: [{
+    end: B("change-handed-to-release"),
+    steps: [B("specification-approved"), B("write-the-change"), B("run-the-suite"), B("review-the-change"), B("write-the-draft-page"), B("read-the-draft-page"), B("change-handed-to-release")],
+  }] });
+  assert.ok(!("elements" in d.success));
+});
+
+test("with the file, every element of the success path is an element of the file, once", () => {
+  const d = withFile("build-a-change");
+  const ids = [...d.xml.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
+  for (const id of d.success.elements) assert.ok(ids.includes(id), id);
+  assert.equal(new Set(d.success.elements).size, d.success.elements.length);
+  const g = flowGraphOf({ commit: null, root: s.root, rootId: s.rootId, types: s.types, entities: s.entities, edges: s.edges, core: null }, F("build-a-change"));
+  for (const n of g.nodes.filter((x) => x.kind === "gateway")) assert.ok(d.success.elements.includes(n.key), n.key);
+  const fix = g.nodes.find((x) => x.id === S("build-a-change", "fix-the-findings"));
+  assert.ok(!d.success.elements.includes(fix.key));
+});
+
+test("a flow with no marked end answers an empty success path", () => {
+  const m = structuredClone(s);
+  for (const e of m.entities) if (e.type === "step" && e.owner === F("build-a-change")) delete e.fields.outcome;
+  assert.deepEqual(steps(m, F("build-a-change")).success, { ways: [] });
+  assert.deepEqual(diagram(m, { shape: "steps", id: F("build-a-change"), file: true }).success, { ways: [], elements: [] });
+});
+
+test("two marked ends give two ways in the order of their ends, and the elements are their union, once", () => {
+  const C = (slug) => S("credit-a-charge", slug);
+  const both = structuredClone(s);
+  of(both, C("request-declined")).fields.outcome = "success";
+  const only = (slug) => {
+    const m = structuredClone(s);
+    for (const e of m.entities) if (e.type === "step" && e.owner === F("credit-a-charge") && e.id !== C(slug)) delete e.fields.outcome;
+    of(m, C(slug)).fields.outcome = "success";
+    return diagram(m, { shape: "steps", id: F("credit-a-charge"), file: true }).success;
+  };
+  const d = diagram(both, { shape: "steps", id: F("credit-a-charge"), file: true });
+  const g = flowGraphOf({ commit: null, root: both.root, rootId: both.rootId, types: both.types, entities: both.entities, edges: both.edges, core: null }, F("credit-a-charge"));
+  const order = g.nodes.filter((n) => n.kind === "step" && [C("credit-note-sent"), C("request-declined")].includes(n.id)).map((n) => n.id);
+  assert.deepEqual(d.success.ways.map((w) => w.end), order);
+  assert.equal(d.success.ways.length, 2);
+  for (const w of d.success.ways) assert.equal(w.steps[w.steps.length - 1], w.end);
+  const union = [...new Set([...only("credit-note-sent").elements, ...only("request-declined").elements])];
+  assert.equal(new Set(d.success.elements).size, d.success.elements.length);
+  assert.deepEqual([...d.success.elements].sort(), union.sort());
 });

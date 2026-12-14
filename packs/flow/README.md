@@ -81,6 +81,7 @@ What the tooling applies when it writes a flow as a BPMN 2.0 file, and, for what
 8. **The kind of step is the company's,** where the BPMN elements are a closed list; each kind names the element it is.
 9. **The pages hold no position.** The tooling lays a diagram out when it writes a flow's file.
 10. **The checks require what the practice advises:** a start and an end on every flow and one plain start at most, a question on every exclusive split and an answer on every row leaving it, a split only where the path leads to more than one step, and no message within one flow.
+11. **An end may say the flow succeeded there.** The specification has no such mark, and the file carries none.
 
 ## What the checks hold
 
@@ -91,6 +92,7 @@ Each check reads a step's element through its kind, and each ships with the pack
 - Nothing leads to a start, and an end leads nowhere: it has no `## Leads to`, no `question` and no `split`.
 - `join` stands only on a step that more than one step leads to.
 - `calls` stands on every step whose element is `call-activity`, and on no other; a flow nobody has written yet is called as a flow with no steps.
+- `outcome` stands only on a step whose element is `end-event`, `message-end-event` or `terminate-end-event`; no flow has to carry it.
 - A row of `## Sends` names another flow than the step's own, or a step of one, and a named step's element is `message-start-event` or `message-catch-event`.
 - `## Sends` and `message-to` stand only on a task, a `message-throw-event` or a `message-end-event`, and those two events carry at least one of them; `message-from` stands only on a `message-start-event` or a `message-catch-event`, and such an event either carries it or is named by a `## Sends` row.
 - A kind is named by at least one step.

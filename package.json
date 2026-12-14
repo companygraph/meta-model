@@ -1,6 +1,6 @@
 {
   "name": "@companygraph/meta-model",
-  "version": "0.103.0",
+  "version": "0.104.0",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -71,7 +71,7 @@
     "verify": "node verify/check.mjs",
     "test:instance": "node --test verify/instance.test.mjs verify/constraints.test.mjs verify/pack-parse.test.mjs",
     "test:instance-checks": "node --test verify/instance-checks.test.mjs verify/declared-joins.test.mjs verify/list-kind.test.mjs verify/image.test.mjs verify/ref-by.test.mjs verify/kpi.test.mjs verify/brand.test.mjs verify/decision.test.mjs verify/question-kind.test.mjs verify/product-kind.test.mjs verify/references.test.mjs verify/identifier.test.mjs verify/localization-file.test.mjs verify/packs.test.mjs verify/software.test.mjs verify/rule-risk-control.test.mjs verify/checks-owed.test.mjs verify/processors-and-stored-items.test.mjs verify/organization.test.mjs verify/landscape.test.mjs verify/requirements.test.mjs verify/flow.test.mjs verify/name-cells.test.mjs verify/duplicate-key.test.mjs verify/leads-back.test.mjs verify/required-table.test.mjs",
-    "test:flow": "node --test verify/flow-graph.test.mjs verify/flow-layout.test.mjs verify/flow-file.test.mjs verify/flow-lint.test.mjs",
+    "test:flow": "node --test verify/flow-graph.test.mjs verify/flow-layout.test.mjs verify/flow-file.test.mjs verify/flow-lint.test.mjs verify/flow-success.test.mjs",
     "test:diagram": "node --test verify/diagram.test.mjs verify/diagram-steps.test.mjs",
     "test:instance-files": "node --test verify/instance-files.test.mjs",
     "test:form": "node --test verify/form.test.mjs",

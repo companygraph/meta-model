@@ -86,7 +86,7 @@ Core names only its own types. A pack names core's types and its own, and no oth
 
 ### R8 — Enum values are listed in the schema
 
-A field typed `enum` states its permitted values. Any other value is an error, which is the whole reason to type it `enum` rather than `string`.
+A field typed `enum` states its permitted values. Any other value is an error, which is the whole reason to type it `enum` rather than `string`. It holds one of them: a list of bare tokens is typed `array`, as a list of references is typed `array of ref → <type>`, and an `enum` written as a list is an error even where every token in it is permitted, since what reads the field takes its one value.
 
 The values are listed where a reader and a check both find them: the field's Description opens with the tokens in backticks, separated by commas or `or` — `` `human` or `agent`. `` — and the sentence after them says what the choice means. A check reads the tokens off the front of the cell, so a Description that opens with prose lists nothing, and an enum that lists nothing has nothing to hold a value to.
 
