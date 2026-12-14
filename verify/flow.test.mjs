@@ -136,6 +136,26 @@ test("calls on a step that is no call fails, and a call without calls fails", ()
   assert.equal(only(b, "seating.md", "call-activity", "carries none of").length, 1, b.join("\n"));
 });
 
+test("outcome on a step that is no end fails, and on an end or a message end it passes", () => {
+  const a = failures(tree(edit(step("cook-an-order", "cook-the-dishes"), "lane: Cook", "lane: Cook\noutcome: success")));
+  assert.equal(only(a, "cook-the-dishes.md", "`outcome`", "stands only on").length, 1, a.join("\n"));
+  const b = failures(tree(edit(step("run-an-evening", "doors-closed"), "kind: End", "kind: End\noutcome: success")));
+  assert.equal(only(b, "`outcome`").length, 0, b.join("\n"));
+  const c = failures(tree(edit(step("cook-an-order", "dishes-served"), "kind: Message end", "kind: Message end\noutcome: success")));
+  assert.equal(only(c, "`outcome`").length, 0, c.join("\n"));
+});
+
+test("outcome takes success and nothing else", () => {
+  for (const v of ["yes", "Success"]) {
+    const f = failures(tree(edit(step("run-an-evening", "doors-closed"), "kind: End", `kind: End\noutcome: ${v}`)));
+    assert.equal(only(f, "doors-closed.md", "`outcome`").length, 1, f.join("\n"));
+  }
+});
+
+test("a flow with several ends needs no mark", () => {
+  assert.equal(only(failures(tree()), "`outcome`").length, 0);
+});
+
 test("a start that sends, and a task that says who its message is from, each fail", () => {
   const a = failures(tree(edit(step("run-an-evening", "doors-opened"), "kind: Start", "kind: Start\nmessage-to: Guest")));
   assert.equal(only(a, "doors-opened.md", "`message-to`", "stands only on").length, 1, a.join("\n"));

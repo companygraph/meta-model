@@ -27,6 +27,7 @@ A step is one thing on the path of a flow, a task, an event or a call to another
 | `question` | No | string | The question the path splits on after this step, answered by what the step found. With it, every row of `## Leads to` carries its answer and one of them is taken. |
 | `split` | No | enum | `parallel`. Every row of `## Leads to` is taken at once. |
 | `join` | No | enum | `parallel`. The step waits for every step that leads to it. Absent, a step that several steps lead to goes on when any one of them arrives. |
+| `outcome` | No | enum | `success`. The flow has done what it is for when it ends here. Written only on a step whose kind's `element` is `end-event`, `message-end-event` or `terminate-end-event`. |
 | `message-to` | No | string | A party outside the model that this step sends a message to, in words |
 | `message-from` | No | string | A party outside the model whose message this step receives, in words |
 | `message` | No | string | What the step sends or receives, in words, `Payment request`: the message of its `message-to` or `message-from`, and of each row of `## Sends` that names none of its own. Written only beside one of them. |
@@ -82,6 +83,7 @@ A step answers “what is done here, by whom and what comes next?” It is a pag
 - `question` is a question the step can answer from what it found, and each `When` is one answer: `yes`, `no` or the thing found. A split is never decided by a step that comes after it, and a gateway decides nothing: where no step's work answers the question, the step that does is written before the split, in the lane of whoever finds it.
 - `lane` names a responsibility or a system, never a person; where the company has a seat for it, the seat's name exactly.
 - `message` and `Message` name a message by what it carries, a noun and what qualifies it, `Payment request` or `Order confirmation`, and never by what the step does with it. Where the step is an event whose name already says what is sent, the field may be left out.
+- `outcome` marks an end where the flow's tagline says it ends having done what it is for; an end that stops, declines or gives up is never marked, and a flow with one end marks it only where that end is such an end.
 - `## Data` gives a step that changes a data object two rows, one that `reads` and one that `writes`; a step that creates one takes the second only.
 - The page describes what the business does. A retry, a queue and what an engine does on failure are not steps.
 - The page writes names in sentence case and in the model's language (R14), without abbreviations or technical terms.

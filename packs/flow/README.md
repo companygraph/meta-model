@@ -91,6 +91,7 @@ Each check reads a step's element through its kind, and each ships with the pack
 - Nothing leads to a start, and an end leads nowhere: it has no `## Leads to`, no `question` and no `split`.
 - `join` stands only on a step that more than one step leads to.
 - `calls` stands on every step whose element is `call-activity`, and on no other; a flow nobody has written yet is called as a flow with no steps.
+- `outcome` stands only on a step whose element is `end-event`, `message-end-event` or `terminate-end-event`; no flow has to carry it.
 - A row of `## Sends` names another flow than the step's own, or a step of one, and a named step's element is `message-start-event` or `message-catch-event`.
 - `## Sends` and `message-to` stand only on a task, a `message-throw-event` or a `message-end-event`, and those two events carry at least one of them; `message-from` stands only on a `message-start-event` or a `message-catch-event`, and such an event either carries it or is named by a `## Sends` row.
 - A kind is named by at least one step.
