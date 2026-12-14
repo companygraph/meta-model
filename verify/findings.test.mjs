@@ -1,8 +1,16 @@
 // verify/findings.test.mjs
+// Each case breaks one thing in the example and pins the failure lines it raises, golden from
+// main before findings existed, so `failures` is held byte for byte. The same case then asserts
+// the finding each line is: its path, its check, its rule, its scope, its message, whether it is
+// bare and which other pages take part. A case writes only what differs from the default, which
+// is the line's own path, the check's rule and the scope SCOPE gives the check; every override of
+// the spec's Appendix A is a case of its own.
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { instanceChecks } from "../lib/checks.mjs";
-import { tree, graphTree, edit, put, drop, dropUnder, run, runGraph } from "./findings-fixture.mjs";
+import { examplePacks } from "./example.mjs";
+import { tree, graphTree, edit, put, drop, dropUnder, run, runGraph, goldenOf, undeclaredScopes, TODAY } from "./findings-fixture.mjs";
 
 const BR = "model/features/billing-run.md";
 const DEC = "model/decisions/2022-billing-leaves-the-monolith.md";
@@ -53,6 +61,7 @@ const GS = "packs/organization/group-schema.md";
 const SYS = "packs/landscape/system-schema.md";
 const PS = "core/profile-schema.md";
 const DS = "core/decision-schema.md";
+const PRODUCT = "model/groups/product.md";
 
 const CASES = [
   { check: "references resolve", changes: [edit(BR, "  - Contract\n", "  - Contrakt\n")],
@@ -397,24 +406,317 @@ const CASES = [
     failures: ['the decision entities another names in `supersedes` carry 2 values of `status`: "Standing" (model/decisions/2022-billing-leaves-the-monolith.md); "Revised" (model/decisions/2023-billing-leaves-again.md); a replaced decision carries one (R16)'] },
 ];
 
+// The checks as instanceChecks returns them, read once for their names, rules and scopes.
+const CHECKS = instanceChecks({ files: new Map(), fail() {} });
+const RULE_OF = new Map(CHECKS.map((c) => [c.name, c.rule]));
+
+// The reach each check that can raise a failure declares by default: the design's section 4 for
+// its 52, the spec's proposal for the eleven added since.
+const PAGE = "page", REFERENCE = "reference", CROSS = "cross-page", SCHEMA = "schema";
+const SCOPE = {
+  "the container holds what the types imply": SCHEMA,
+  "references resolve": REFERENCE,
+  "the instance is held to what the schemas declare": PAGE,
+  "a repeated reference in a table names the role each row plays": PAGE,
+  "an entity names another by its canonical name, never by a link to its file": PAGE,
+  "a name is unique within its type, or within its owner": CROSS,
+  "a name of an owned type is one of its owner's own": REFERENCE,
+  "a section holds the kind of list its schema declares": PAGE,
+  "a required table section carries at least one row": PAGE,
+  "a cell agrees with its row where the schema says it does": CROSS,
+  "a table standing under another references what it references": PAGE,
+  "an owner's table of what it owns lists all of it, each once": CROSS,
+  "an owner's table of what it owns is a table, in the order the owned give": CROSS,
+  "a row that names its own kind of entity names this one or one before it": CROSS,
+  "two entities of a ranked type do not share a rank": CROSS,
+  "a label is a token, and no two on one page are the same": PAGE,
+  "a branch's label begins with the label it branches from": PAGE,
+  "a realized page shows what its level asks": CROSS,
+  "grouped headings follow the rank of what they name": CROSS,
+  "a grouped section's items stand under its headings": CROSS,
+  "frontmatter fields are declared": PAGE,
+  "a frontmatter key appears once": PAGE,
+  "list fields are block sequences": PAGE,
+  "required frontmatter fields are present": PAGE,
+  "every entity carries an id in the declared format, and no two share one": PAGE,
+  "every schema carries an id, and no two share one": SCHEMA,
+  "the model names its language as a language tag": PAGE,
+  "required list fields carry at least one item": PAGE,
+  "required sections are present": PAGE,
+  "enum values are listed, and written values are among them": PAGE,
+  "date fields carry a date in one of the three forms": PAGE,
+  "an image field names a square picture beside its page, and every image is named": PAGE,
+  "filenames derive, or take the form their schema states": PAGE,
+  "a unit names only what it may": SCHEMA,
+  "a relation is written on one side only": CROSS,
+  "a row never names its own page": PAGE,
+  "a field yields to the field whose page says the same": REFERENCE,
+  "a row fills exactly one of the columns its schema pairs": PAGE,
+  "a split says its question, or that every path is taken": PAGE,
+  "a section that names one thing holds one row": PAGE,
+  "a reference names an entity of the kind its schema says": CROSS,
+  "a chain of one type never returns to where it starts": CROSS,
+  "a flow runs from a start to an end": CROSS,
+  "a flow has one plain start at most": CROSS,
+  "a start is led to by nothing, an end leads nowhere, and a join stands where paths meet": CROSS,
+  "a field or a section stands only where the page's kind allows it": CROSS,
+  "a field stands only beside what it says something of": PAGE,
+  "a message goes to another flow and lands on a step that receives": CROSS,
+  "a page that is the inside of another agrees with it": CROSS,
+  "a one-level field names a page that leaves it empty": CROSS,
+  "what a page names in a field stands at its level or below": CROSS,
+  "an entity is named in a field or a column by one page at most": CROSS,
+  "a page under one that carries a value carries it too": CROSS,
+  "a field that runs inside a set runs only from and to what is in it": CROSS,
+  "a table row names an entity that carries what the row needs": CROSS,
+  "a table that names one kind of entity names the other beside it": CROSS,
+  "a table names only what the page's other table names, each as its column asks, once": CROSS,
+  "at most one entity holds a value in a table": PAGE,
+  "the rows of one entity in a table carry one value": PAGE,
+  "an entity that gathers others gathers enough of them": CROSS,
+  "a rule binds more than one, or a control enforces it": CROSS,
+  "a control holds the gap of another toward what that one is for": CROSS,
+  "a replaced entity carries one status, and not the one most others carry": CROSS,
+};
+
+// What a case's findings carry beyond the default, keyed by its test title. One object is every
+// finding of the case; a list gives one per line. `bare` takes `path` with it, since a bare line
+// does not open with the path it is about.
+const OVERRIDES = {
+  "the container holds what the types imply: stray at the top": { bare: true, path: "model/strays.md" },
+  "the container holds what the types imply: singular missing": { bare: true, path: "model/localization.md" },
+  "the container holds what the types imply: not markdown": { bare: true, path: "model/features/notes.txt" },
+  "the container holds what the types imply: not owned here": { bare: true, path: "model/profiles/tomas-reyes/notes", rule: "R5" },
+  "the container holds what the types imply: readme in an owner": { bare: true, path: "model/profiles/tomas-reyes/README.md" },
+  "the container holds what the types imply: no container": { bare: true, path: "model" },
+  "the container holds what the types imply: owner without its file": { bare: true, path: "model/profiles/ghost" },
+  "the container holds what the types imply: owner without an owned folder": [{ bare: true, path: "model/processes/delivery" }, ...Array(4).fill({ check: "references resolve" })],
+  "references resolve: wrong type": { related: ["model/products/billing-console.md"] },
+  "references resolve: a list where one is named": { scope: PAGE, rule: "R9" },
+  "references resolve: by: unknown type": { scope: PAGE },
+  "references resolve: by: nothing owns": { scope: PAGE },
+  "references resolve: by: no owner": { scope: PAGE },
+  "references resolve: by: blank type": { scope: PAGE },
+  "the instance is held to what the schemas declare: date cell": { rule: "R9" },
+  "the instance is held to what the schemas declare: enum cell": { rule: "R8" },
+  "the instance is held to what the schemas declare: enum column with no list": { scope: SCHEMA, rule: "R8" },
+  "the instance is held to what the schemas declare: a qualifier and no reference": { scope: SCHEMA },
+  "the instance is held to what the schemas declare: two references": { scope: SCHEMA },
+  "a name is unique within its type, or within its owner: two of a type": { bare: true, path: DEC, related: ["model/decisions/2023-billing-leaves-the-monolith.md"] },
+  "a name is unique within its type, or within its owner: two within an owner": { related: ["model/profiles/mira-halvorsen/experiences/2022-beacon-systems-again.md"] },
+  "a name of an owned type is one of its owner's own: written outside every owner": { scope: PAGE, rule: "R4" },
+  "a section holds the kind of list its schema declares: a table and a list kind": { scope: SCHEMA, rule: "R9" },
+  "a cell agrees with its row where the schema says it does: default": { related: [EXP] },
+  "a cell agrees with its row where the schema says it does: a column of no type": { scope: SCHEMA, rule: "R9" },
+  "a cell agrees with its row where the schema says it does: a field the target does not declare": { scope: SCHEMA, rule: "R9" },
+  "a cell agrees with its row where the schema says it does: a by column that is no reference": { scope: SCHEMA, rule: "R9" },
+  "a cell agrees with its row where the schema says it does: two that can never agree": { scope: SCHEMA, rule: "R9" },
+  "a table standing under another references what it references: under no table section": { scope: SCHEMA, rule: "R9" },
+  "a table standing under another references what it references: no reference column": { scope: SCHEMA, rule: "R9" },
+  "a table standing under another references what it references: two kinds": { scope: SCHEMA, rule: "R9" },
+  "an owner's table of what it owns lists all of it, each once: twice": { scope: PAGE },
+  "an owner's table of what it owns lists all of it, each once: missing": { related: ["model/processes/delivery/tracks/docs.md"] },
+  "an owner's table of what it owns is a table, in the order the owned give: no table": { scope: PAGE },
+  "an owner's table of what it owns is a table, in the order the owned give: order": { related: [BUILD, RELEASE] },
+  "an owner's table of what it owns is a table, in the order the owned give: last leads on": { related: [RELEASE] },
+  "a row that names its own kind of entity names this one or one before it: default": { related: [RELEASE] },
+  "two entities of a ranked type do not share a rank: default": { bare: true, path: ENG, related: [PRODUCT] },
+  "a realized page shows what its level asks: no row": { related: ["model/use-case-realizations/main-scenario-runs.md"] },
+  "a realized page shows what its level asks: sections and no field": { scope: PAGE },
+  "a realized page shows what its level asks: field and no section": { scope: PAGE },
+  "grouped headings follow the rank of what they name: reversed": { related: ["model/achievement-kinds/delivery.md", "model/achievement-kinds/results.md"] },
+  "grouped headings follow the rank of what they name: twice": { scope: REFERENCE },
+  "every entity carries an id in the declared format, and no two share one: wrong format": { scope: CROSS, related: ["model/identifier.md"] },
+  "every entity carries an id in the declared format, and no two share one: shared": { scope: CROSS, related: [DEC] },
+  "every schema carries an id, and no two share one: extra": { rule: "R9" },
+  "every schema carries an id, and no two share one: shared": { related: ["core/decision-schema.md"] },
+  "enum values are listed, and written values are among them: a field with no list": { scope: SCHEMA },
+  "an image field names a square picture beside its page, and every image is named: no file": { scope: REFERENCE },
+  "an image field names a square picture beside its page, and every image is named: read as text": { scope: SCHEMA },
+  "an image field names a square picture beside its page, and every image is named: not a png": { scope: SCHEMA },
+  "an image field names a square picture beside its page, and every image is named: a jpeg named png": { scope: SCHEMA },
+  "an image field names a square picture beside its page, and every image is named: not square": { scope: SCHEMA },
+  "an image field names a square picture beside its page, and every image is named: too small": { scope: SCHEMA },
+  "an image field names a square picture beside its page, and every image is named: too heavy": { scope: SCHEMA },
+  "an image field names a square picture beside its page, and every image is named: named by no page": { scope: SCHEMA },
+  "every entity carries an id in the declared format, and no two share one: the identifier page itself": [{}, { check: "enum values are listed, and written values are among them" }],
+  "filenames derive, or take the form their schema states: no H1": { rule: "R2" },
+  "filenames derive, or take the form their schema states: both derive": [
+    { check: "a name is unique within its type, or within its owner", bare: true, path: "model/features/Billing-Run.md", related: ["model/features/billing-run.md"] },
+    {},
+    { scope: CROSS, bare: true, path: "model/features/billing-run.md", related: ["model/features/Billing-Run.md"] },
+  ],
+  "a relation is written on one side only: default": { bare: true, path: "model/concepts/contract.md", related: ["model/concepts/invoice.md"] },
+  "a flow runs from a start to an end: no start": [{}, { check: "an entity that gathers others gathers enough of them" }],
+  "a flow has one plain start at most: default": { related: [`${FLOW}/steps/specification-approved-again.md`, SA] },
+  "a start is led to by nothing, an end leads nowhere, and a join stands where paths meet: led to a start": { related: [SA] },
+  "a field or a section stands only where the page's kind allows it: on another kind": { related: ["model/step-kinds/task.md"] },
+  "a field or a section stands only where the page's kind allows it: none where always": { related: ["model/step-kinds/message-sent.md"] },
+  "a message goes to another flow and lands on a step that receives: own flow": { scope: REFERENCE, related: [RTC] },
+  "a message goes to another flow and lands on a step that receives: lands on a task": { related: ["model/flows/publish-a-release/steps/publish-the-page.md"] },
+  "a page that is the inside of another agrees with it: a lane the phase does not name": { related: [BUILD, "model/seats/release-manager.md"] },
+  "a page that is the inside of another agrees with it: a seat no lane has": { related: [BUILD, "model/seats/reviewer.md"] },
+  "a one-level field names a page that leaves it empty: default": { bare: true, path: BILLING, related: [MAILER] },
+  "what a page names in a field stands at its level or below: default": { related: [FIND] },
+  "a chain of one type never returns to where it starts: default": { related: [PRODUCT] },
+  "an entity is named in a field or a column by one page at most: a person in two units": { bare: true, path: ENG, related: [PRODUCT] },
+  "an entity is named in a field or a column by one page at most: a job guided twice": { bare: true, path: ENG, related: [PRODUCT] },
+  "an entity is named in a field or a column by one page at most: two masters": { bare: true, path: BILLING, related: [MAILER] },
+  "a page under one that carries a value carries it too: default": { related: ["model/groups/legal.md"] },
+  "a field that runs inside a set runs only from and to what is in it: names outside the set": { related: [TEAM] },
+  "a table row names an entity that carries what the row needs: a lead": { related: [AI] },
+  "a table row names an entity that carries what the row needs: in the line": { related: [AI] },
+  "a table that names one kind of entity names the other beside it: default": { related: [AI, "model/profiles/build-agent/build-agent.md"] },
+  "a table names only what the page's other table names, each as its column asks, once: not an agent": { related: ["model/profiles/tomas-reyes/tomas-reyes.md"] },
+  "a table names only what the page's other table names, each as its column asks, once: twice": { scope: PAGE },
+  "a control holds the gap of another toward what that one is for: itself": { scope: PAGE },
+  "a replaced entity carries one status, and not the one most others carry: default": { related: ["model/decisions/2023-billing-leaves-again.md"] },
+  "a replaced entity carries one status, and not the one most others carry: replaced with two statuses": { bare: true, path: DEC, related: ["model/decisions/2023-billing-leaves-again.md"] },
+};
+
+const titleOf = (c) => `${c.check}: ${c.name ?? "default"}`;
+
+// The findings a case's golden lines are, with the case's overrides laid over the defaults.
+const expectedOf = (c) =>
+  c.failures.map((line, i) => {
+    const f = OVERRIDES[titleOf(c)];
+    const o = (Array.isArray(f) ? f[i] : f) ?? {};
+    const check = o.check ?? c.check;
+    const path = o.path ?? line.slice(0, line.indexOf(": "));
+    if (!o.bare) assert.ok(line.startsWith(`${path}: `), `the golden line opens with ${path}: `);
+    return { path, related: o.related ?? [], check, rule: o.rule ?? RULE_OF.get(check), scope: o.scope ?? SCOPE[check], message: o.bare ? line : line.slice(path.length + 2), bare: o.bare ?? false };
+  });
+const shapeOf = (f) => ({ path: f.path, related: f.related ?? [], check: f.check, rule: f.rule, scope: f.scope, message: f.message, bare: f.bare ?? false });
+
 test("the example raises nothing, so each case below raises only what its change breaks", () => {
-  assert.deepEqual(run(tree()).failures, []);
+  const { failures, findings } = run(tree());
+  assert.deepEqual(failures, []);
+  assert.deepEqual(findings, []);
 });
 
 test("the beacon graph raises nothing either, for the cases that break the software pack's checks", () => {
-  assert.deepEqual(runGraph(graphTree()).failures, []);
+  const { failures, findings } = runGraph(graphTree());
+  assert.deepEqual(failures, []);
+  assert.deepEqual(findings, []);
 });
 
 test("every check that can fail has a case here", () => {
-  const owed = instanceChecks({ files: new Map(), fail() {} }).filter((c) => !c.notes).map((c) => c.name);
+  const owed = CHECKS.filter((c) => !c.notes).map((c) => c.name);
   const covered = new Set(CASES.map((c) => c.check));
   assert.deepEqual(owed.filter((n) => !covered.has(n)), []);
   assert.deepEqual([...covered].filter((n) => !owed.includes(n)), []);
 });
 
+test("every override names a case, so none is left behind when a case is renamed", () => {
+  const titles = new Set(CASES.map(titleOf));
+  assert.deepEqual(Object.keys(OVERRIDES).filter((t) => !titles.has(t)), []);
+});
+
 for (const c of CASES)
-  test(`${c.check}: ${c.name ?? "default"}`, () => {
-    const { failures } = c.graph ? runGraph(graphTree(...c.changes)) : run(tree(...c.changes));
-    if (!c.failures) assert.fail(`GOLDEN ${JSON.stringify(failures)}`);
+  test(titleOf(c), () => {
+    const files = c.graph ? graphTree(...c.changes) : tree(...c.changes);
+    if (!c.failures) assert.fail(`GOLDEN ${JSON.stringify(goldenOf(files, c.graph))}`);
+    const { failures, findings } = c.graph ? runGraph(files) : run(files);
     assert.deepEqual(failures, c.failures);
+    assert.deepEqual(findings.map(shapeOf), expectedOf(c));
   });
+
+// --- Each check declares its reach (AC-3, AC-4, AC-9) ------------------------------------------
+
+test("each check that can raise a failure declares the reach SCOPE gives it", () => {
+  const owed = CHECKS.filter((c) => !c.notes);
+  assert.deepEqual(owed.map((c) => c.name).sort(), Object.keys(SCOPE).sort());
+  assert.deepEqual(Object.fromEntries(owed.map((c) => [c.name, c.scope])), Object.fromEntries(owed.map((c) => [c.name, SCOPE[c.name]])));
+});
+
+test("every check that can raise a failure declares a scope", () => {
+  assert.deepEqual(undeclaredScopes(CHECKS), []);
+});
+
+test("the scope validator names exactly the checks that declare no scope or one that is none", () => {
+  const noop = () => {};
+  const checks = [
+    { name: "declares page", rule: "R16", scope: "page", run: noop },
+    { name: "declares none", rule: "R16", run: noop },
+    { name: "declares global", rule: "R16", scope: "global", run: noop },
+    { name: "only notes", rule: "R16", notes: true, run: noop },
+  ];
+  assert.deepEqual(undeclaredScopes(checks), ["declares none", "declares global"]);
+});
+
+// --- Note-only checks raise no finding (AC-7) --------------------------------------------------
+
+for (const [name, changes, opens] of [
+  ["a seat's required skill its holder does not claim", [edit("model/seats/backend-engineer.md", "  - Java Programming\n", "  - Java Programming\n  - Product Discovery\n")], "gap "],
+  ["a page repeating the company's address", [edit(MIRA, "location: Bergen", "location: Rotterdam, Netherlands")], `${MIRA}: \`location\``],
+  ["a date that expires once it has passed", [edit("model/strategic-objectives/support-stops-explaining-invoices.md", "horizon: 2027-06", "horizon: 2026-06")], "model/strategic-objectives/support-stops-explaining-invoices.md: `horizon`"],
+])
+  test(`a note raises no finding: ${name}`, () => {
+    const { failures, findings, notes } = run(tree(...changes));
+    assert.ok(notes.length > 0 && notes.every((n) => n.startsWith(opens)), JSON.stringify(notes));
+    assert.deepEqual(failures, []);
+    assert.deepEqual(findings, []);
+  });
+
+// --- A caller's own fail collector, and no check that bypasses emit (AC-8) ---------------------
+
+// One line of each shape: ordinary, with no rule at the end, bare with a path and no colon, bare
+// with no path.
+const SHAPES = [
+  edit(BR, "  - Contract\n", "  - Contrakt\n"),
+  edit(BR, "source: Local\n", "source: Local\ncolour: red\n"),
+  put("model/strays.md", "# Stray\n"),
+  edit(ENG, "rank: 20", "rank: 30"),
+];
+const options = { core: "core", model: "model", packs: examplePacks, today: TODAY };
+
+test("a caller's own fail collector receives the legacy lines and nothing else", () => {
+  const files = tree(...SHAPES);
+  /** @type {unknown[][]} */
+  const calls = [];
+  for (const check of instanceChecks({ files, ...options, fail: (...args) => calls.push(args) })) check.run();
+  const { failures } = run(files);
+  assert.equal(failures.length, 4);
+  assert.ok(calls.every((args) => args.length === 1 && typeof args[0] === "string"), "fail is called with one string");
+  assert.deepEqual(calls.map((args) => args[0]), failures);
+});
+
+test("with a finding callback, the lines and the findings arrive in the same order", () => {
+  const files = tree(...SHAPES);
+  /** @type {string[]} */
+  const lines = [];
+  /** @type {any[]} */
+  const records = [];
+  for (const check of instanceChecks({ files, ...options, fail: (m) => lines.push(m), finding: (r) => records.push(r) })) check.run();
+  const { failures, findings } = run(files);
+  assert.deepEqual(lines, failures);
+  assert.deepEqual(records, findings);
+});
+
+test("no check in instanceChecks calls fail itself, so none can raise a failure without a finding", () => {
+  const source = fs.readFileSync(new URL("../lib/checks.mjs", import.meta.url), "utf8");
+  const start = source.indexOf("export function instanceChecks(");
+  assert.ok(start >= 0, "instanceChecks is exported");
+  // The body begins after the parameter list, where the `fail` of the signature and of the
+  // destructuring stands, and ends at the function's closing brace in the first column.
+  const open = source.indexOf(") {\n", start) + 4;
+  const close = source.indexOf("\n}\n", open);
+  const body = source.slice(open, close).split("\n");
+  assert.ok(body.length > 1000, "the scan reads the whole body");
+  const bypass = body.map((line, n) => ({ line, n })).filter(({ line }) => /(?<![\w.$])fail\(/.test(line));
+  assert.deepEqual(bypass.map(({ line }) => line.trim()), []);
+});
+
+// --- The declarations (AC-10) ------------------------------------------------------------------
+
+test("the declarations publish Finding, Check.scope, the finding callback and findings", () => {
+  const dts = fs.readFileSync(new URL("../types/lib/checks.d.mts", import.meta.url), "utf8");
+  const finding = dts.match(/export type Finding = \{([^}]*)\};/)?.[1];
+  assert.ok(finding, "Finding is exported");
+  for (const field of ["path: string;", "related?: string[];", "check: string;", "rule: string;", 'scope: "page" | "reference" | "cross-page" | "schema";', "message: string;", "bare?: true;"])
+    assert.ok(finding.includes(field), `Finding carries ${field}`);
+  const check = dts.match(/export type Check = \{([^}]*)\};/)?.[1];
+  assert.ok(check?.includes('scope?: "page" | "reference" | "cross-page" | "schema";'), "Check carries an optional scope");
+  assert.match(dts, /finding\?: \(record: Finding\) => void;/);
+  assert.match(dts, /findings: Finding\[\];/);
+});
