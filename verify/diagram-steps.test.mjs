@@ -572,3 +572,24 @@ test("a flow with no marked end answers an empty success path", () => {
   assert.deepEqual(steps(m, F("build-a-change")).success, { ways: [] });
   assert.deepEqual(diagram(m, { shape: "steps", id: F("build-a-change"), file: true }).success, { ways: [], elements: [] });
 });
+
+test("two marked ends give two ways in the order of their ends, and the elements are their union, once", () => {
+  const C = (slug) => S("credit-a-charge", slug);
+  const both = structuredClone(s);
+  of(both, C("request-declined")).fields.outcome = "success";
+  const only = (slug) => {
+    const m = structuredClone(s);
+    for (const e of m.entities) if (e.type === "step" && e.owner === F("credit-a-charge") && e.id !== C(slug)) delete e.fields.outcome;
+    of(m, C(slug)).fields.outcome = "success";
+    return diagram(m, { shape: "steps", id: F("credit-a-charge"), file: true }).success;
+  };
+  const d = diagram(both, { shape: "steps", id: F("credit-a-charge"), file: true });
+  const g = flowGraphOf({ commit: null, root: both.root, rootId: both.rootId, types: both.types, entities: both.entities, edges: both.edges, core: null }, F("credit-a-charge"));
+  const order = g.nodes.filter((n) => n.kind === "step" && [C("credit-note-sent"), C("request-declined")].includes(n.id)).map((n) => n.id);
+  assert.deepEqual(d.success.ways.map((w) => w.end), order);
+  assert.equal(d.success.ways.length, 2);
+  for (const w of d.success.ways) assert.equal(w.steps[w.steps.length - 1], w.end);
+  const union = [...new Set([...only("credit-note-sent").elements, ...only("request-declined").elements])];
+  assert.equal(new Set(d.success.elements).size, d.success.elements.length);
+  assert.deepEqual([...d.success.elements].sort(), union.sort());
+});

@@ -157,6 +157,41 @@ test("a parallel split with no join before the marked end puts every branch towa
   assert.deepEqual(stepNames(apart, only.nodes), ["Party arrived", "Check the booking", "Show the party to the table", "Hand out the menus", "Party seated"]);
 });
 
+// A flow graph written by hand, for the shapes the restaurant has no page for: a node is a step
+// or a gateway beside a step, a flow is a pair of node keys.
+const node = (key, element = "task", outcome = null) => ({ key, kind: "step", element, name: key, id: key, of: null, outcome });
+const gateway = (key, element, of) => ({ key, kind: "gateway", element, name: null, id: null, of, outcome: null });
+const graphOfFlows = (nodes, pairs) => ({ nodes, flows: pairs.map(([from, to]) => ({ key: `${from}_${to}`, from, to, name: null })) });
+
+test("a loop inside one parallel branch stays off the way, as the branch's shortest route is taken", () => {
+  const g = graphOfFlows(
+    [node("S", "start-event"), node("T1"), gateway("P", "parallel-gateway", "T1"), node("A"), gateway("X", "exclusive-gateway", "A"), node("F"), node("B"),
+      gateway("J", "parallel-gateway", "C"), node("C"), node("E", "end-event", "success")],
+    [["S", "T1"], ["T1", "P"], ["P", "A"], ["P", "B"], ["A", "X"], ["X", "J"], ["X", "F"], ["F", "A"], ["B", "J"], ["J", "C"], ["C", "E"]]);
+  const [way] = successPathOf(g).ways;
+  assert.deepEqual(way.nodes, ["S", "T1", "P", "A", "B", "X", "J", "C", "E"]);
+  assert.ok(!way.nodes.includes("F"));
+});
+
+test("nested parallel splits meet at their own joins, and the end comes last", () => {
+  const g = graphOfFlows(
+    [node("S", "start-event"), node("T"), gateway("P", "parallel-gateway", "T"), node("A"), gateway("P2", "parallel-gateway", "A"), node("A1"), node("A2"),
+      gateway("J2", "parallel-gateway", "M"), node("M"), node("B"), gateway("J", "parallel-gateway", "C"), node("C"), node("E", "end-event", "success")],
+    [["S", "T"], ["T", "P"], ["P", "A"], ["P", "B"], ["A", "P2"], ["P2", "A1"], ["P2", "A2"], ["A1", "J2"], ["A2", "J2"], ["J2", "M"], ["M", "J"], ["B", "J"], ["J", "C"], ["C", "E"]]);
+  const [way] = successPathOf(g).ways;
+  assert.deepEqual(way.nodes, ["S", "T", "P", "A", "B", "P2", "A1", "A2", "J2", "M", "J", "C", "E"]);
+  assert.equal(way.nodes[way.nodes.length - 1], way.end);
+  assert.equal(way.flows.length, 14);
+  assert.equal(new Set(way.flows).size, 14);
+});
+
+test("a mark on a step that is no end gives no way", () => {
+  const g = graphOfFlows(
+    [node("S", "start-event"), node("T1", "task", "success"), gateway("X", "exclusive-gateway", "T1"), node("E", "end-event", "success")],
+    [["S", "T1"], ["T1", "X"], ["X", "T1"], ["X", "E"]]);
+  assert.deepEqual(successPathOf(g).ways.map((w) => w.end), ["E"]);
+});
+
 test("outcome written otherwise is no mark", () => {
   const SEATED_PAGE = step("seat-a-party", "party-seated");
   for (const written of ["outcome: yes", "outcome:\n  - success"]) {

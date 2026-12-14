@@ -152,8 +152,28 @@ test("outcome takes success and nothing else", () => {
   }
 });
 
-test("a flow with several ends needs no mark", () => {
+test("a flow with one end, unmarked, needs no mark", () => {
   assert.equal(only(failures(tree()), "`outcome`").length, 0);
+});
+
+test("a flow with several ends, none marked, needs no mark", () => {
+  const second = (m) => { for (const [path, text] of steps("run-an-evening", [{ h1: "Doors shut", tagline: "The restaurant is shut early.", kind: "End" }])) m.set(path, text); return m; };
+  const f = failures(tree(second, edit(step("run-an-evening", "seating"), "| Doors closed | |", "| Doors closed | |\n| Doors shut | |")));
+  assert.equal(only(f, "`outcome`").length, 0, f.join("\n"));
+});
+
+test("outcome on an end whose kind is a terminate end passes", () => {
+  const f = failures(tree(
+    (m) => m.set(`${K}/terminate.md`, kind("Terminate", "terminate-end-event")),
+    edit(step("run-an-evening", "doors-closed"), "kind: End", "kind: Terminate\noutcome: success")));
+  assert.equal(only(f, "`outcome`").length, 0, f.join("\n"));
+});
+
+// R8's change, owed separately, refuses a list; until then the checks let it pass and the draw
+// reads no mark from it.
+test("an outcome written as a block list passes the checks today and draws nothing", () => {
+  const f = failures(tree(edit(step("run-an-evening", "doors-closed"), "kind: End", "kind: End\noutcome:\n  - success")));
+  assert.equal(only(f, "`outcome`").length, 0, f.join("\n"));
 });
 
 test("a start that sends, and a task that says who its message is from, each fail", () => {

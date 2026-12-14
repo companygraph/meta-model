@@ -81,6 +81,7 @@ What the tooling applies when it writes a flow as a BPMN 2.0 file, and, for what
 8. **The kind of step is the company's,** where the BPMN elements are a closed list; each kind names the element it is.
 9. **The pages hold no position.** The tooling lays a diagram out when it writes a flow's file.
 10. **The checks require what the practice advises:** a start and an end on every flow and one plain start at most, a question on every exclusive split and an answer on every row leaving it, a split only where the path leads to more than one step, and no message within one flow.
+11. **An end may say the flow succeeded there.** The specification has no such mark, and the file carries none.
 
 ## What the checks hold
 
