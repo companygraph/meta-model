@@ -2,7 +2,7 @@
 
 > `checkInstance` reports a failure as one line of text, and a program that reads the report has to take the text apart again to learn which page it is about, which check raised it and whether that page alone decides it. This design returns the same failures a second time as records, `findings`, beside the strings, which stay byte for byte as they are. Each check declares by default how far its verdict reaches, the page, a reference, several pages or a file that is no instance page, a finding may override that where one check mixes reaches, and the run writes the result onto every finding it raises.
 
-Status: proposed, with its open questions decided (see Decisions). It is written against this repository at `0a81a74`, at the request of beacon.build, whose platform imports an instance into a knowledge graph page by page and reads the checker's report to attach each failure to the page it is about. Every line number below refers to that commit. Nothing here is implemented; the implementation waits for the owner's word on this design.
+Status: implemented by pull request 406, with its open questions decided (see Decisions). It is written against this repository at `0a81a74`, at the request of beacon.build, whose platform imports an instance into a knowledge graph page by page and reads the checker's report to attach each failure to the page it is about. Every line number below refers to that commit; the checks added to `main` after it are listed in a table of their own in section 4, which names each finding by its message instead.
 
 ---
 
@@ -37,6 +37,7 @@ type Finding = {
   check: string                                             // the raising check's name, for display
   rule: string                                              // the rule the message cites, or the check's own when it cites none
   scope: 'page' | 'reference' | 'cross-page' | 'schema'     // how far the verdict reaches, from the check unless the finding overrides it
+  held: boolean                                             // whether a reader that loads pages in batches holds it until the batch is complete
   message: string                                           // the text without the path it opens with; the whole line when bare
   bare?: true                                               // the legacy line is `message` alone, with no `${path}: ` in front
 }
@@ -54,6 +55,8 @@ Every line that is not of the form `${path}: ${message}` is bare. That covers th
 
 `rule` is the rule the message cites, or the check's own when it cites none. Many messages cite another: an R9 failure inside an R4 check, an R8 failure inside an R16 check. The call overrides `rule` as it overrides `scope`, and the table in section 4 lists each case. A message that cites two rules takes the check's own when it is one of them, so the schema-id failures that close with `(R9, R18)` are R18, and the other rule stays in the text.
 
+`held` is what a reader that loads pages in batches does with the finding, written on the finding so the reader never derives it. It follows `scope`, true for `reference` and `cross-page` and false for `page` and `schema`, and the call overrides it for the five `schema` findings that a file or page arriving later can clear, which section 4 marks held. Without it a reader could tell those five from a final `schema` finding only by their wording.
+
 `check` is the check's name and is prose that may be reworded. It is for display and for people; a consumer keys on `path` and `scope`, never on `check` or `message`.
 
 ## 4. Each check declares its reach
@@ -65,7 +68,7 @@ The four values are defined by what a reader that loads pages in batches does wi
 - `page`: final until this page changes. The reader attaches it to the page and need not wait.
 - `reference`: depends on whether a name the page writes resolves. The reader holds it until the batch is complete, since another page can resolve the name. When the name resolved to a page of the wrong kind, `related` holds that page if the check keeps it; when it resolved to nothing, `related` is empty.
 - `cross-page`: depends on what other pages say, their order, their count, their fields or their names. The reader holds it until the batch is complete and attaches it to `path` and to every page in `related`. A finding of this reach with an empty `related`, the count of pages that name an entity at zero or a rule no page binds, is held the same way, since a page that arrives can clear it.
-- `schema`: about a file or folder that is no instance page: a core or pack schema, a picture, the container itself or the layout of its folders. The graph has no page for it, so the reader reports it against `path` as a file. Most of these are final until that file changes. A few clear when a file or page arrives, a singular file or an owner's file or folder that is missing and an image that no page names, and the reader holds those until the batch is complete, as it does a reference. The table marks them held.
+- `schema`: about a file or folder that is no instance page: a core or pack schema, a picture, the container itself or the layout of its folders. The graph has no page for it, so the reader reports it against `path` as a file. Most of these are final until that file changes. A few clear when a file or page arrives, a singular file or an owner's file or folder that is missing and an image that no page names, and the reader holds those until the batch is complete, as it does a reference. The table marks them held, and their `held` is true.
 
 The table lists every check in the order `instanceChecks` returns them, with its default and each finding whose reach or rule differs, by the line of the `fail(` call at `0a81a74`, which for a call that spans lines is the line of `fail(` and not of its message. Line 901 is the one `fail` of the helper `enumOpensWithNoList`, called at 1376 by the check that holds the instance to its schemas and at 2600 by the enum check. A dash is nothing to list. "Opens" lists the lines that are not of the form `${path}: ` by the form: PX is a path without a colon, N is no path, and "no rule" is a message that does not close with its rule.
 
@@ -127,11 +130,29 @@ The table lists every check in the order `instanceChecks` returns them, with its
 | 54 | a page repeating the company's address is noted | R16 | note only | — | — | — |
 | 55 | a date that expires is noted once it has passed | R16 | note only | — | — | — |
 
+The eleven checks below came to `main` after `0a81a74`, and each finding that differs is named by the opening of its message. Each cites R16 alone, and none raises a bare line. In the order `instanceChecks` returns them, row 56 stands between rows 17 and 18 above, rows 57 and 58 between 37 and 38, rows 59 to 65 between 39 and 40, and row 66 between 51 and 52.
+
+| # | Check | Rule | Default | Other reach, by message | Other rule cited | Opens |
+| --- | --- | --- | --- | --- | --- | --- |
+| 56 | a realized page shows what its level asks | R16 | cross-page | page: `has ## … and names no <field>`, `names a <field> and has no ## …` | — | — |
+| 57 | a split says its question, or that every path is taken | R16 | page | — | — | — |
+| 58 | a section that names one thing holds one row | R16 | page | — | — | — |
+| 59 | a flow runs from a start to an end | R16 | cross-page | — | — | — |
+| 60 | a flow has one plain start at most | R16 | cross-page | — | — | — |
+| 61 | a start is led to by nothing, an end leads nowhere, and a join stands where paths meet | R16 | cross-page | — | — | — |
+| 62 | a field or a section stands only where the page's kind allows it | R16 | cross-page | — | — | — |
+| 63 | a field stands only beside what it says something of | R16 | page | — | — | — |
+| 64 | a message goes to another flow and lands on a step that receives | R16 | cross-page | reference: `names "<name>", of its own <owner>` | — | — |
+| 65 | a page that is the inside of another agrees with it | R16 | cross-page | — | — | — |
+| 66 | a control holds the gap of another toward what that one is for | R16 | cross-page | page: `names this <type> itself` | — | — |
+
+Where a page's kind decides the verdict, as "is an end" does in row 61 and the allowed places do in row 62, the finding names the page the kind is read from in `related`. The doubled heading of row 18, `has "### <name>" twice`, stays `reference`: a ranked page that arrives later for a heading between the two can replace it with an order finding, so it is not final until the batch is complete.
+
 The checks driven by the types table take their default from the key that drives them: `once`, `gathers`, `acyclic`, `flat`, `replaced`, `binds`, `within`, `inherits`, `descends`, `beside`, `among`, `carries`, `oneSided` and `refKind` are `cross-page`; `atMostOne`, `samePer`, `notSelf`, `oneOf`, `branches` and `labels` are `page`; `yields` is `reference`. A check that reads another page only for whether it exists, as the grouped-section check does for the heading's type, is `cross-page`, because a page that arrives changes the verdict.
 
 `model/identifier.md` is an instance page, the singular `identifier` entity (`lib/checks.mjs:210`), so the finding about that page (line 2412 of the row for ids) is `page`, the row's default. R18's wrong-format finding (line 2427 of the same row) is `cross-page` because it depends on that page: it does not occur while the page is absent, and `related` holds `model/identifier.md`. The checks marked note only call only `note`. They raise no failure and so no finding, and need no scope.
 
-`related` is filled by every finding whose message names other pages, or the entities they hold by name: a shared name or id, the page a cell or heading was read from, an owner's table set against the owned pages, two entities that name each other, a chain or a copy that returns to where it starts. Where the message names an H1 or a folder instead of a path, the check keeps the path of the page it read as it collects, and `related` holds that path. A `reference` finding fills it with the resolved page only when the check keeps that page; `references resolve` keeps types and not paths today, so its `related` stays empty until the check collects them.
+`related` is filled by every finding whose message names other pages, or the entities they hold by name: a shared name or id, the page a cell or heading was read from, an owner's table set against the owned pages, two entities that name each other, a chain or a copy that returns to where it starts. Where the message names an H1 or a folder instead of a path, the check keeps the path of the page it read as it collects, and `related` holds that path. A `reference` finding fills it with the resolved page only when the check keeps that page; `references resolve` keeps the pages that carry each name, so a name that lands on a page of the wrong type names that page.
 
 ## 5. On the way, if the owner wants it
 
@@ -160,3 +181,5 @@ A minor of the meta-model: `findings` is added, `failures` keeps its bytes, the 
 ## Decisions
 
 Taken by the owner on Oct 16, 2026, in the review of the pull request. The four values of `scope` stand, and `refKind` and `descends` are `cross-page`, since a wrong-kind or wrong-level reference is fixed on either page and belongs to both. The bare lines stay as they are, and `bare` is a lasting field rather than a step toward a later release. The MCP server shows `scope` in its snapshot, as a change of its own in the pull request that re-pins meta-model onto the release that carries it.
+
+Taken by the owner on Dec 14, 2026, in the review of pull request 406, which implements this design. The eleven checks added since `0a81a74` take the scopes and overrides of their table in section 4. A finding carries `held`, so a reader tells the five held `schema` findings from the final ones without reading the message. The doubled heading of row 18 stays `reference`.
