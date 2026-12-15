@@ -91,7 +91,7 @@
     "test:findings": "node --test verify/findings.test.mjs"
   },
   "devDependencies": {
-    "@types/node": "22.20.7",
+    "@types/node": "22.20.8",
     "bpmn-moddle": "10.4.0",
     "bpmnlint": "12.2.0",
     "markdownlint-cli2": "0.23.2",
