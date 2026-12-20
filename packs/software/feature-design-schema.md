@@ -18,7 +18,7 @@ A feature design uses the contexts it touches and owns none, because a context o
 | --- | --- | --- | --- |
 | `id` | Yes | string | What identifies this entity for as long as it exists, in the format `model/identifier.md` declares (R18) |
 | `source` | Yes | ref → source | Where this page's facts are mastered — the H1 of a file in `sources/` |
-| `source-id` | No | string | The identifier this page has in its source — a directory id, a record key. Absent when the source has none, as a repository does not. |
+| `source-id` | No | string | The identifier this page has in its source, as the page of that source says what one is: a directory id, a record key, the reference of a document, or the module or package of code. Absent when the source issues none. |
 | `refines` | No | ref → feature | The feature this design builds, the H1 of a file in `features/`; more than one design may refine one feature |
 | `contexts` | Yes | array of ref → bounded-context | The contexts the design takes part in, at least one |
 | `decisions` | No | array of ref → decision | The decisions that shaped this design, the H1s of files in `decisions/` |
@@ -58,4 +58,4 @@ A feature design answers "how is this feature built, and across which contexts?"
 - `## Operational principle` is one scenario, told as what happens, not a list of capabilities.
 - Each `## Scenarios` scenario says Given, When and Then, and each step is something a person or the system does or sees.
 - The page lists in `## Uses` every term and event its scenarios mention, and no row there names one they do not.
-- `source`, on a page drawn from code, names that code, the repository a sync reads, and the module or package is its `source-id`; a page written here that code then follows names the code in `## References` as `Implementation`.
+- `source`, on a page drawn from code, names that code, the repository a sync reads, and the module or package is its `source-id`, where the page of the source names no other identifier; a page written here that code then follows names the code in `## References` as `Implementation`.

@@ -18,7 +18,7 @@ id: 01a0f94d-fa9a-7907-ae3d-621f34d6e909
 | --- | --- | --- | --- |
 | `id` | Yes | string | What identifies this entity for as long as it exists, in the format `model/identifier.md` declares (R18) |
 | `source` | Yes | ref → source | Where this page's facts are mastered — the H1 of a file in `sources/` |
-| `source-id` | No | string | The identifier this page has in its source — a directory id, a record key. Absent when the source has none, as a repository does not. |
+| `source-id` | No | string | The identifier this page has in its source, as the page of that source says what one is: a directory id, a record key, the reference of a document, or the module or package of code. Absent when the source issues none. |
 | `emitted-by` | Yes | ref → aggregate | The aggregate whose change the event records, in the same context |
 
 ## Sections
@@ -54,4 +54,4 @@ A domain event answers "what happened that other parts of the domain care about?
 ## Writing rules
 
 - The H1 is in the past tense and says what happened, not what should happen next.
-- `source`, on a page drawn from code, names that code, the repository a sync reads, and the module or package is its `source-id`; a page written here that code then follows names the code in `## References` as `Implementation`.
+- `source`, on a page drawn from code, names that code, the repository a sync reads, and the module or package is its `source-id`, where the page of the source names no other identifier; a page written here that code then follows names the code in `## References` as `Implementation`.

@@ -18,7 +18,7 @@ A product owns nothing, so it is a file. Nothing owns a product either, and it l
 | --- | --- | --- | --- |
 | `id` | Yes | string | What identifies this entity for as long as it exists, in the format `model/identifier.md` declares (R18) |
 | `source` | Yes | ref → source | Where this page's facts are mastered — the H1 of a file in `sources/` |
-| `source-id` | No | string | The identifier this page has in its source — a directory id, a record key. Absent when the source has none, as a repository does not. |
+| `source-id` | No | string | The identifier this page has in its source, as the page of that source says what one is: a directory id, a record key, the reference of a document, or the module or package of code. Absent when the source issues none. |
 | `domain` | Yes | ref → domain | The area of the company this product belongs to — the H1 of a file in `domains/` |
 | `kind` | Yes | ref → product-kind | What sort of thing this product is, the H1 of a file in `product-kinds/` |
 

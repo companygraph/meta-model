@@ -18,7 +18,7 @@ A seat owns nothing and nothing owns it, so it is a file. A profile holds one by
 | --- | --- | --- | --- |
 | `id` | Yes | string | What identifies this entity for as long as it exists, in the format `model/identifier.md` declares (R18) |
 | `source` | Yes | ref → source | Where this page's facts are mastered — the H1 of a file in `sources/` |
-| `source-id` | No | string | The identifier this page has in its source — a directory id, a record key. Absent when the source has none, as a repository does not. |
+| `source-id` | No | string | The identifier this page has in its source, as the page of that source says what one is: a directory id, a record key, the reference of a document, or the module or package of code. Absent when the source issues none. |
 | `requires` | No | array of ref → skill | The skills the seat needs, each the H1 of a file in `skills/`. Absent while nobody has said what the seat needs. |
 
 ## Sections

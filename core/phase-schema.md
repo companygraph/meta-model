@@ -20,7 +20,7 @@ A phase is owned by a process and cannot exist without it, so it nests inside th
 | --- | --- | --- | --- |
 | `id` | Yes | string | What identifies this entity for as long as it exists, in the format `model/identifier.md` declares (R18) |
 | `source` | Yes | ref → source | Where this page's facts are mastered — the H1 of a file in `sources/` |
-| `source-id` | No | string | The identifier this page has in its source — a directory id, a record key. Absent when the source has none, as a repository does not. |
+| `source-id` | No | string | The identifier this page has in its source, as the page of that source says what one is: a directory id, a record key, the reference of a document, or the module or package of code. Absent when the source issues none. |
 | `owner` | Yes | ref → seat | The seat accountable for the phase's outcome, the H1 of a file in `seats/`. Distinct from the **Owner:** line above, which names the type that owns a phase; this field names the seat. |
 | `executed-by` | Yes | array of ref → seat | The seats that do the phase's work |
 | `supported-by` | No | array of ref → seat | The seats consulted in the phase, producing nothing it is graded on |

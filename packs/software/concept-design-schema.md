@@ -20,7 +20,7 @@ A concept design is a term of one context's language and means nothing outside i
 | --- | --- | --- | --- |
 | `id` | Yes | string | What identifies this entity for as long as it exists, in the format `model/identifier.md` declares (R18) |
 | `source` | Yes | ref → source | Where this page's facts are mastered — the H1 of a file in `sources/` |
-| `source-id` | No | string | The identifier this page has in its source — a directory id, a record key. Absent when the source has none, as a repository does not. |
+| `source-id` | No | string | The identifier this page has in its source, as the page of that source says what one is: a directory id, a record key, the reference of a document, or the module or package of code. Absent when the source issues none. |
 | `kind` | Yes | enum | `entity` or `value object`. An entity is defined by an identity that persists through changes to its attributes; a value object is defined only by its attributes and is replaced rather than changed (Evans). |
 | `refines` | No | ref → concept | The enterprise concept this term narrows, the H1 of a file in `concepts/` |
 
@@ -67,4 +67,4 @@ A concept design answers "what does this word mean here?" It is one term of a bo
 
 - The meaning says what the thing is in this context, not what a system does with it.
 - `kind` follows Evans's test: if every attribute changed, would it still be the same one? Then it is an entity.
-- `source`, on a page drawn from code, names that code, the repository a sync reads, and the module or package is its `source-id`; a page written here that code then follows names the code in `## References` as `Implementation`.
+- `source`, on a page drawn from code, names that code, the repository a sync reads, and the module or package is its `source-id`, where the page of the source names no other identifier; a page written here that code then follows names the code in `## References` as `Implementation`.

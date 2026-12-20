@@ -18,7 +18,7 @@ A bounded context owns the terms of its language, its aggregates and its events,
 | --- | --- | --- | --- |
 | `id` | Yes | string | What identifies this entity for as long as it exists, in the format `model/identifier.md` declares (R18) |
 | `source` | Yes | ref → source | Where this page's facts are mastered — the H1 of a file in `sources/` |
-| `source-id` | No | string | The identifier this page has in its source — a directory id, a record key. Absent when the source has none, as a repository does not. |
+| `source-id` | No | string | The identifier this page has in its source, as the page of that source says what one is: a directory id, a record key, the reference of a document, or the module or package of code. Absent when the source issues none. |
 | `classification` | Yes | enum | `core`, `supporting` or `generic`. How much it matters to build this well: where the company competes, what it needs and builds for itself, or what it could buy (DDD Crew, Bounded Context Canvas). |
 | `realizes` | No | array of ref → domain | The domains this context serves, the H1s of files in `domains/`; a context may serve several and a domain be served by several (Vernon) |
 | `decisions` | No | array of ref → decision | The decisions that shaped this context, the H1s of files in `decisions/` |
@@ -67,4 +67,4 @@ A bounded context answers "within which boundary does one model, and one meaning
 - The purpose names one thing the context leaves to another, so its boundary can be read from its first line.
 - `## Consumes` names each event the context consumes, and `## Relationships` names the context it comes from.
 - `Reaction` says what happens here, not in the context that emitted the event.
-- `source`, on a page drawn from code, names that code, the repository a sync reads, and the module or package is its `source-id`; a page written here that code then follows names the code in `## References` as `Implementation`.
+- `source`, on a page drawn from code, names that code, the repository a sync reads, and the module or package is its `source-id`, where the page of the source names no other identifier; a page written here that code then follows names the code in `## References` as `Implementation`.

@@ -18,7 +18,7 @@ A job owns nothing and nothing owns it, so it is a file. A group names it in its
 | --- | --- | --- | --- |
 | `id` | Yes | string | What identifies this entity for as long as it exists, in the format `model/identifier.md` declares (R18) |
 | `source` | Yes | ref → source | Where this page's facts are mastered — the H1 of a file in `sources/` |
-| `source-id` | No | string | The identifier this page has in its source — a directory id, a record key. Absent when the source has none, as a repository does not. |
+| `source-id` | No | string | The identifier this page has in its source, as the page of that source says what one is: a directory id, a record key, the reference of a document, or the module or package of code. Absent when the source issues none. |
 | `seats` | No | array of ref → seat | The seats in the company's processes that a person in this job usually holds, each the H1 of a file in `seats/` |
 
 ## Sections
