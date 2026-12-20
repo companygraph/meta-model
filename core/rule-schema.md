@@ -18,7 +18,7 @@ Nothing owns a rule and a rule owns nothing: a rule reaches across the seats, pr
 | --- | --- | --- | --- |
 | `id` | Yes | string | What identifies this entity for as long as it exists, in the format `model/identifier.md` declares (R18) |
 | `source` | Yes | ref → source | Where this page's facts are mastered, the H1 of a file in `sources/` |
-| `source-id` | No | string | The identifier this page has in its source. Absent when the source has none, as a repository does not. |
+| `source-id` | No | string | The identifier this page has in its source, as the page of that source says what one is: a directory id, a record key, the reference of a document, or the module or package of code. Absent when the source issues none. |
 | `modality` | Yes | enum | `must`, `must not` or `may`. What the statement does: obliges, forbids or permits (SBVR's obligation, prohibition and restricted permission). |
 | `protects` | No | array of ref → value | The values the rule keeps from being broken, each the H1 of a file in `values/` |
 | `serves` | No | array of ref → strategic-objective | The objectives the rule serves, each the H1 of a file in `strategic-objectives/` (BMM: a directive supports a goal) |

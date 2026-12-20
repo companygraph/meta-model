@@ -18,7 +18,7 @@ A group owns nothing and nothing owns it, so it is a file. Its place in the tree
 | --- | --- | --- | --- |
 | `id` | Yes | string | What identifies this entity for as long as it exists, in the format `model/identifier.md` declares (R18) |
 | `source` | Yes | ref → source | Where this page's facts are mastered — the H1 of a file in `sources/` |
-| `source-id` | No | string | The identifier this page has in its source — a directory id, a record key. Absent when the source has none, as a repository does not. |
+| `source-id` | No | string | The identifier this page has in its source, as the page of that source says what one is: a directory id, a record key, the reference of a document, or the module or package of code. Absent when the source issues none. |
 | `kind` | Yes | ref → group-kind | What kind of group this is, the H1 of a file in `group-kinds/`; its `in-line` says whether the group stands in the disciplinary line |
 | `rank` | No | number | The group's place in the company's own order of its groups, spaced in tens. Unique across all groups (R9). A group without one comes after the ranked ones, ordered by name. A disbanded group keeps its page, so the page drops its `rank` before another group takes the number. |
 | `part-of` | No | ref → group | The unit this one sits in, one step up the disciplinary line. Absent at the top and for a group outside the line. |

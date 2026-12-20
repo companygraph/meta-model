@@ -18,7 +18,7 @@ Nothing owns a decision and a decision owns nothing: a call bears on entities of
 | --- | --- | --- | --- |
 | `id` | Yes | string | What identifies this entity for as long as it exists, in the format `model/identifier.md` declares (R18) |
 | `source` | Yes | ref → source | Where this page's facts are mastered, the H1 of a file in `sources/` |
-| `source-id` | No | string | The identifier this page has in its source. Absent when the source has none, as a repository does not. |
+| `source-id` | No | string | The identifier this page has in its source, as the page of that source says what one is: a directory id, a record key, the reference of a document, or the module or package of code. Absent when the source issues none. |
 | `decided` | Yes | date | When the call was made, not when it was carried out. For a call still proposed, when it was put forward. |
 | `kind` | Yes | ref → decision-kind | What sort of call this is, the H1 of a file in `decision-kinds/` |
 | `status` | Yes | ref → decision-status | Whether the call is made and still holds, the H1 of a file in `decision-statuses/` |

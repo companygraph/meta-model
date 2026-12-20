@@ -18,7 +18,7 @@ Nothing owns a control and a control owns nothing: it reaches across the process
 | --- | --- | --- | --- |
 | `id` | Yes | string | What identifies this entity for as long as it exists, in the format `model/identifier.md` declares (R18) |
 | `source` | Yes | ref → source | Where this page's facts are mastered, the H1 of a file in `sources/` |
-| `source-id` | No | string | The identifier this page has in its source. Absent when the source has none, as a repository does not. |
+| `source-id` | No | string | The identifier this page has in its source, as the page of that source says what one is: a directory id, a record key, the reference of a document, or the module or package of code. Absent when the source issues none. |
 | `kind` | Yes | enum | `preventive`, `detective` or `corrective`. Whether it stops the event, finds it, or repairs what it did (COSO; ISO/IEC 27002 control type). |
 | `mode` | Yes | enum | `automated` or `manual`. Whether a machine or a person carries it out (COSO). |
 | `mitigates` | No | array of ref → risk | The risks it makes less likely or less harmful, each the H1 of a file in `risks/` |

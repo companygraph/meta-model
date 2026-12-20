@@ -44,8 +44,9 @@ A source is the answer to "if this page is wrong, where does it get fixed?" Ever
   deciding where to make a correction needs both halves, and the second one is what says
   whether an edit here would survive.
 - The description says what a `source-id` is in the source, where the source issues identifiers
-  — a record key, a directory id, an entry's `id` in a named folder. Without that sentence a
-  `source-id` is an opaque string that only its author can resolve.
+  — a record key, a directory id, an entry's `id` in a named folder, the reference of a
+  document, the module or package of code. Without that sentence a `source-id` is an opaque
+  string that only its author can resolve.
 - The page sets `url` where the source has an address a person or a sync could open, and leaves
   it absent where it has none. A repository with no remote has none, and the empty field says
   so.

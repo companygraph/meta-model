@@ -18,7 +18,7 @@ One file per objective. Nothing owns an objective and an objective owns nothing,
 | --- | --- | --- | --- |
 | `id` | Yes | string | What identifies this entity for as long as it exists, in the format `model/identifier.md` declares (R18) |
 | `source` | Yes | ref → source | Where this page's facts are mastered — the H1 of a file in `sources/` |
-| `source-id` | No | string | The identifier this page has in its source — a directory id, a record key. Absent when the source has none, as a repository does not. |
+| `source-id` | No | string | The identifier this page has in its source, as the page of that source says what one is: a directory id, a record key, the reference of a document, or the module or package of code. Absent when the source issues none. |
 | `adopted` | Yes | date | When this objective began directing the work |
 | `horizon` | No | date | By when it should hold. Absent where the objective is a standing one. |
 

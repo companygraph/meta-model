@@ -20,7 +20,7 @@ The set is the instance's own. A kind arriving later is one file here, not a cha
 | --- | --- | --- | --- |
 | `id` | Yes | string | What identifies this entity for as long as it exists, in the format `model/identifier.md` declares (R18) |
 | `source` | Yes | ref → source | Where this page's facts are mastered, the H1 of a file in `sources/` |
-| `source-id` | No | string | The identifier this page has in its source. Absent when the source has none, as a repository does not. |
+| `source-id` | No | string | The identifier this page has in its source, as the page of that source says what one is: a directory id, a record key, the reference of a document, or the module or package of code. Absent when the source issues none. |
 | `element` | Yes | enum | `task`, `user-task`, `service-task`, `sub-process`, `call-activity`, `start-event`, `message-start-event`, `timer-start-event`, `intermediate-event`, `message-catch-event`, `message-throw-event`, `timer-catch-event`, `end-event`, `message-end-event` or `terminate-end-event`. The BPMN™ element a step of this kind is, with its trigger or result where an event has one. |
 
 ## Sections

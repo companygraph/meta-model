@@ -18,7 +18,7 @@ id: 01a0f94d-fa63-7c7e-8af5-b2d7e5b870cf
 | --- | --- | --- | --- |
 | `id` | Yes | string | What identifies this entity for as long as it exists, in the format `model/identifier.md` declares (R18) |
 | `source` | Yes | ref → source | Where this page's facts are mastered — the H1 of a file in `sources/` |
-| `source-id` | No | string | The identifier this page has in its source — a directory id, a record key. Absent when the source has none, as a repository does not. |
+| `source-id` | No | string | The identifier this page has in its source, as the page of that source says what one is: a directory id, a record key, the reference of a document, or the module or package of code. Absent when the source issues none. |
 | `root` | Yes | ref → concept-design | The entity through which the aggregate is reached, a concept design of kind `entity` in the same context (Evans) |
 | `members` | No | array of ref → concept-design | The other concept designs the aggregate holds, beside its root |
 | `decisions` | No | array of ref → decision | The decisions that shaped this aggregate, the H1s of files in `decisions/` |
@@ -73,6 +73,6 @@ An aggregate answers "what has to stay consistent together, and through what is 
 
 - `Invariant` is a rule that holds after every command, stated so a test could check it.
 - `Command` is named in the imperative, and an event in the past tense, so the two are never confused.
-- `source`, on a page drawn from code, names that code, the repository a sync reads, and the module or package is its `source-id`; a page written here that code then follows names the code in `## References` as `Implementation`.
+- `source`, on a page drawn from code, names that code, the repository a sync reads, and the module or package is its `source-id`, where the page of the source names no other identifier; a page written here that code then follows names the code in `## References` as `Implementation`.
 - An event `Emits` names is one whose `emitted-by` is this aggregate.
 - A `Command` in `## State transitions` is written as `## Handled commands` writes it.
