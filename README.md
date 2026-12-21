@@ -168,6 +168,11 @@ The packs this release ships are the folders under `packs/`. `software`, for a c
 
 What has shipped, what comes next and what was deliberately deferred are on the organization profile at [github.com/companygraph](https://github.com/companygraph), beside the diagram of which repository holds what, because that is the page a reader sees before choosing a repository. Why each decision was made is in [`docs/superpowers/specs/`](docs/superpowers/specs/), which is a different thing and stays here.
 
+## Maintainers
+
+- Robert Blust ([@robertblust](https://github.com/robertblust)) — author
+- Mischa Ramseyer ([@ramsyman](https://github.com/ramsyman)) — co-maintainer
+
 ## License
 
 [Apache 2.0](LICENSE) — the meta-model is open source and stays that way, and so is the tooling built for it. Consulting is the one thing that costs money; what it costs and how it is billed is on [companygraph.io/billing](https://companygraph.io/billing/).
