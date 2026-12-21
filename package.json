@@ -2,6 +2,10 @@
   "name": "@companygraph/meta-model",
   "version": "0.106.0",
   "license": "Apache-2.0",
+  "author": "Robert Blust (https://github.com/robertblust)",
+  "contributors": [
+    "Mischa Ramseyer (https://github.com/ramsyman)"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/companygraph/meta-model.git"
