@@ -99,7 +99,7 @@
     "bpmn-moddle": "10.4.0",
     "bpmnlint": "12.2.0",
     "markdownlint-cli2": "0.23.2",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   },
   "publishConfig": {
     "access": "public"
