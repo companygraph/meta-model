@@ -1347,3 +1347,11 @@ test("sixty requirements on a feature are refused, and a requirement naming one 
   const d = diagram(twice, { shape: "requirements", id: R("A copy is the invoice as issued") });
   assert.deepEqual([d.nodes.length, d.links.length, d.edges], [2, 1, 1]);
 });
+
+test("a system's seats are edges that keep their holder, and an open seat is drawn with none", () => {
+  const s = exampleSource();
+  const id = (name, type) => s.entities.find((e) => e.name === name && (!type || e.type === type)).id;
+  const edges = s.edges.filter((e) => e.from === id("Billing service") && e.via === "Seats.Seat").map((e) => [e.to, e.attrs["Held by"]]);
+  assert.deepEqual(new Map(edges), new Map([[id("Backend Engineer", "seat"), id("Mira Halvorsen")], [id("Reviewer", "seat"), ""]]));
+  assert.match(draw(s, { shape: "neighborhood", id: id("Billing service") }).mermaid, /"Seats\.Seat"\| n\d+/);
+});

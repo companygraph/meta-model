@@ -12,7 +12,7 @@ An instance takes it with `companygraph init --pack landscape`. Every edge from 
 | `service` | What a system exposes to others, realizing the feature the business sees, provided by the systems that expose it | nothing |
 | `environment` | Where a system runs, a copy of a software or the platform under it, in the company's words and ranked along the path from a developer's machine to the customer | nothing |
 
-A system names its kind, a page in the company's words that carries the ArchiMate element once. A system realizes the features of the products staff and customers open, serves a process where no feature names it yet, runs on or in another system through `part-of`, is owned by one seat and run by another, and names the data processor behind it where it handles personal data. It takes data over the rows of its `## Connects to`, written on the side that takes it with the interface's name in `As`, and keeps concepts in `## Holds`, one system holding each concept as `master`. A system that runs in several environments is one page for the software and one per running copy, each `instance-of` the software, `part-of` its platform and naming its `environment`, a page of its own with a rank on that path.
+A system names its kind, a page in the company's words that carries the ArchiMate element once. A system realizes the features of the products staff and customers open, serves a process where no feature names it yet, runs on or in another system through `part-of`, and names the data processor behind it where it handles personal data. Who answers for it is a row of its `## Seats` for each seat, in the company's own words, with who holds it there, blank while nobody does. It takes data over the rows of its `## Connects to`, written on the side that takes it with the interface's name in `As`, and keeps concepts in `## Holds`, one system holding each concept as `master`. A system that runs in several environments is one page for the software and one per running copy, each `instance-of` the software, `part-of` its platform and naming its `environment`, a page of its own with a rank on that path.
 
 A system holds data objects through the `Data object` qualifier of its `## Holds` rows and calls services through the `Service` qualifier of its `## Connects to` rows; each join is held by the checker.
 
@@ -73,8 +73,9 @@ The contract a generator reads in either direction: from an architecture tool's 
 - Capabilities and business services are not pack types; they are features of the products staff open; an application or technology service is, as `service`, and realizes them.
 - Access is three tokens, not four: ArchiMate's `readwrite` is `writes`, since a writer reads, and `master` is a claim ArchiMate does not make.
 - Lifecycle is four stages and criticality three tokens, a company's own words for where a system stands and what stops when it stops, with no tool's scale behind them: the model says what is, not when it will be.
-- A running copy is a system, not an artifact: a copy has connections, an operator and an owner of its own that an artifact does not carry, and the element comes back exact on export.
+- A running copy is a system, not an artifact: a copy has connections and seats of its own that an artifact does not carry, and the element comes back exact on export.
 - A kind is a profile and takes no shape of its own: ArchiMate 4 lets a specialization define a notation (§14.2); the pack leaves that to a drawing, which shows the element's notation and the kind as its stereotype, so a generic editor needs the standard's shapes and nothing per kind.
+- Seats and who holds them stay in the model: the mapping has no row for `## Seats`, so an exchange with an architecture tool carries none of them.
 
 ## Left for later
 
