@@ -2,7 +2,7 @@
 
 A company gives the people who answer for a system roles of its own: one company has three of them, and the next has others. The landscape pack lets a system name two seats, `owner` and `operator`, so a third role has nowhere to go. Nor can any page say which system a person holds a seat for: a profile lists the seats a person holds, and not what they hold them for. This design gives a system a table of seats, as many as the company has, each with who holds it there or nobody yet, and the two fields go.
 
-Status: approved by the owner on December 27, 2026, and revised the same day at the owner's word, so that the table replaces `owner` and `operator` instead of standing beside them; the revision is proposed. The owner chose the system as the page that carries the roles, roles the company names itself and no fixed list, and the seat as what a role is. Read against this repository at v0.107.0, and tried on a throwaway copy of it.
+Status: approved by the owner on December 27, 2026, and revised the same day at the owner's word, so that the table replaces `owner` and `operator` instead of standing beside them; the owner approved the revision too. The owner chose the system as the page that carries the roles, roles the company names itself and no fixed list, and the seat as what a role is. Read against this repository at v0.107.0, and tried on a throwaway copy of it.
 
 ## Goals and limits
 
@@ -51,7 +51,7 @@ The profile still says which seats a person holds, and the table says for which 
 ## Writing rules the schema gains
 
 - A row is written for each seat that answers for this system, whatever the company calls it. Whether the seat is accountable for the system or runs it is said on the seat's page, and a company that tells the two apart writes two seats.
-- A seat several people hold has a row for each, and a pair is written once. A blank row stands only where nobody holds the seat.
+- A seat several people hold for this system has a row for each, and a pair is written once. A blank row stands only where nobody holds the seat for this system, whoever holds it elsewhere.
 - Why a seat is open, who will name its holder and who stands in meanwhile is a question's page, not a cell.
 - A running copy writes a row only for a seat that differs there, as who runs it may; the rest is the software page's.
 
@@ -77,7 +77,8 @@ So the change needs no new check. With the example and the landscape tests rewri
 2. `packs/landscape/README.md`: the paragraph on what a system names, the line on a running copy, and a line under “Where it departs from its sources” saying that seats and their holders are not part of the exchange with an architecture tool, as the two fields had no row in the mapping.
 3. `example/model/systems/billing-service.md` and `beacon-cluster.md`: the fields become rows, one seat held and one open on the first.
 4. `verify/landscape.test.mjs` and `verify/diagram.test.mjs`: the passing cases, the failures and the edges.
-5. A release whose notes say what breaks and how to rewrite a page.
+5. `README.md`: the sentence on the landscape pack's `system`, which lists the two fields.
+6. A release whose notes say what breaks and how to rewrite a page.
 
 The readers need no change, tried on the same copy: the parser keeps an edge per row with its holder, the neighborhood picture draws each seat, and the MCP server's `get_entity` names the holder. The system picture draws no seats, as it drew no `owner`. Because the holder qualifies the edge and draws none of its own, asking for the references of a person does not list the systems they hold a seat for; a reader finds those from the seat.
 
