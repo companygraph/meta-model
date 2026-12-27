@@ -4,7 +4,6 @@ source: Local
 kind: Service
 lifecycle: active
 criticality: high
-owner: Backend Engineer
 part-of: Beacon cluster
 realizes:
   - Billing run
@@ -27,3 +26,10 @@ realizes:
 | Pricing rule | | master |
 | Customer | | reads |
 | Usage record | | reads |
+
+## Seats
+
+| Seat | Held by |
+| --- | --- |
+| Backend Engineer | Mira Halvorsen |
+| Reviewer | |

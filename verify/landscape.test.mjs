@@ -11,14 +11,18 @@ const pack = (n) => fs.readFileSync(new URL(`../packs/landscape/${n}-schema.md`,
 const head = (type, location) => [`# ${type[0].toUpperCase()}${type.slice(1)} Schema`, "", `> A ${type}.`, "", "## File Location", "", `\`${location}\``, ""];
 const bare = (type, location) => [...head(type, location), "## Frontmatter", "", "No YAML frontmatter.", "",
   "## Sections", "", "| Section | Required | Description |", "| --- | --- | --- |", ""].join("\n");
+// Core's profile, cut down to the field the `Held by` join reads.
+const PROFILE = [...head("profile", "model/profiles/<profile>/<profile>.md"), "## Frontmatter", "",
+  "| Field | Required | Type | Description |", "| --- | --- | --- | --- |", "| `seats` | No | array of ref → seat | The seats this profile holds |", "",
+  "## Sections", "", "| Section | Required | Description |", "| --- | --- | --- |", ""].join("\n");
 const PACKS = [{ name: "landscape", dir: "meta/landscape" }];
 const S = "model/systems";
 const list = (field, names) => names.length ? `${field}:\n${names.map((n) => `  - ${n}`).join("\n")}\n` : "";
 const page = (h1, tagline) => `# ${h1}\n\n> ${tagline}\n`;
-const system = ({ kind, vendor, lifecycle, criticality, owner, operator, processor, partOf, environment, instanceOf, domain, realizes = [], serves = [], h1, tagline, body = "" }) => [
+const system = ({ kind, vendor, lifecycle, criticality, processor, partOf, environment, instanceOf, domain, realizes = [], serves = [], h1, tagline, body = "" }) => [
   "---", "source: Local", `kind: ${kind}`,
   ...(vendor ? [`vendor: ${vendor}`] : []), ...(lifecycle ? [`lifecycle: ${lifecycle}`] : []), ...(criticality ? [`criticality: ${criticality}`] : []),
-  ...(owner ? [`owner: ${owner}`] : []), ...(operator ? [`operator: ${operator}`] : []), ...(processor ? [`processor: ${processor}`] : []),
+  ...(processor ? [`processor: ${processor}`] : []),
   ...(partOf ? [`part-of: ${partOf}`] : []), ...(environment ? [`environment: ${environment}`] : []), ...(instanceOf ? [`instance-of: ${instanceOf}`] : []), ...(domain ? [`domain: ${domain}`] : []),
   ...(realizes.length ? [list("realizes", realizes).trimEnd()] : []), ...(serves.length ? [list("serves", serves).trimEnd()] : []),
   "---", "", page(h1, tagline) + body,
@@ -27,6 +31,10 @@ const kindPage = (name, element, rank) => `---\nsource: Local\nrank: ${rank}\nel
 const envPage = (name, rank, tagline = "An environment.") => `---\nsource: Local\nrank: ${rank}\n---\n\n# ${name}\n\n> ${tagline}\n\n## What it means\n\nWhat runs here, who deploys to it and what data it holds.\n`;
 const connects = (rows) => `\n## Connects to\n\n| System | As | Service | Carries | Via |\n| --- | --- | --- | --- | --- |\n${rows.map((r) => `| ${r.join(" | ")} |`).join("\n")}\n`;
 const holds = (rows) => `\n## Holds\n\n| Concept | Data object | Access |\n| --- | --- | --- |\n${rows.map((r) => `| ${r.join(" | ")} |`).join("\n")}\n`;
+
+const person = (name, ...held) => `---\n${list("seats", held)}---\n\n${page(name, "Works in the store.")}`;
+const seats = (rows) => `\n## Seats\n\n| Seat | Held by |\n| --- | --- |\n${rows.map((r) => `| ${r.join(" | ")} |`).join("\n")}\n`;
+const seated = (...rows) => tree((m) => m.set(`${S}/payment-terminal.md`, m.get(`${S}/payment-terminal.md`) + seats(rows)));
 
 const tree = (change = (m) => m) => change(new Map([
   ["meta/landscape/system-schema.md", pack("system")],
@@ -40,6 +48,7 @@ const tree = (change = (m) => m) => change(new Map([
   ["meta/core/process-schema.md", bare("process", "model/processes/<process>/<process>.md")],
   ["meta/core/concept-schema.md", bare("concept", "model/concepts/*.md")],
   ["meta/core/seat-schema.md", bare("seat", "model/seats/*.md")],
+  ["meta/core/profile-schema.md", PROFILE],
   ["meta/core/data-processor-schema.md", bare("data-processor", "model/data-processors/*.md")],
   ["model/sources/local.md", page("Local", "Here.")],
   ["model/domains/retail.md", page("Retail", "Where a customer buys.")],
@@ -53,6 +62,8 @@ const tree = (change = (m) => m) => change(new Map([
   ["model/concepts/customer.md", page("Customer", "Who buys.")],
   ["model/seats/store-manager.md", page("Store Manager", "Runs a store.")],
   ["model/seats/it-operations.md", page("IT Operations", "Keeps the systems running.")],
+  ["model/profiles/ada-lind/ada-lind.md", person("Ada Lind", "Store Manager", "IT Operations")],
+  ["model/profiles/ben-osei/ben-osei.md", person("Ben Osei", "Store Manager")],
   ["model/data-processors/tillpay.md", page("Tillpay", "Settles card payments.")],
   ["model/system-kinds/till-software.md", kindPage("Till software", "application-component", 10)],
   ["model/system-kinds/store-device.md", kindPage("Store device", "device", 20)],
@@ -62,15 +73,15 @@ const tree = (change = (m) => m) => change(new Map([
   ["model/environments/test.md", envPage("Test", 20, "Where a release candidate runs against synthetic data.")],
   ["model/data-objects/sale-record.md", "---\nsource: Local\nrealizes: Sale\n---\n\n# Sale record\n\n> The row set a till writes for each sale, kept in the till database.\n"],
   ["model/services/card-authorization.md", "---\nsource: Local\nprovided-by:\n  - Payment terminal\ndomain: Retail\nrealizes:\n  - Pay by card\n---\n\n# Card authorization\n\n> The answer a payment terminal gives a till for a card, accepted or declined.\n"],
-  [`${S}/point-of-sale.md`, system({ kind: "Till software", vendor: "Tillworks", lifecycle: "active", criticality: "high", owner: "Store Manager", operator: "IT Operations", partOf: "Store server", realizes: ["Ring up a sale", "Pay by card"], h1: "Point of sale", tagline: "The till software a sale is rung up on.",
+  [`${S}/point-of-sale.md`, system({ kind: "Till software", vendor: "Tillworks", lifecycle: "active", criticality: "high", partOf: "Store server", realizes: ["Ring up a sale", "Pay by card"], h1: "Point of sale", tagline: "The till software a sale is rung up on.",
     body: connects([["Payment terminal", "Card payment", "Card authorization", "Sale", "USB"], ["Payment terminal", "Terminal status", "", "", "USB"]]) + holds([["Sale", "Sale record", "master"], ["Article", "", "reads"]]) })],
   [`${S}/payment-terminal.md`, system({ kind: "Store device", processor: "Tillpay", lifecycle: "active", criticality: "high", h1: "Payment terminal", tagline: "The card reader beside each till." })],
-  [`${S}/store-server.md`, system({ kind: "Server", lifecycle: "active", operator: "IT Operations", partOf: "Store network", environment: "Production", serves: ["Close the day"], h1: "Store server", tagline: "The machine in the back office the store's applications run on." })],
+  [`${S}/store-server.md`, system({ kind: "Server", lifecycle: "active", partOf: "Store network", environment: "Production", serves: ["Close the day"], h1: "Store server", tagline: "The machine in the back office the store's applications run on." })],
   [`${S}/store-network.md`, system({ kind: "Network", domain: "Retail", environment: "Test", h1: "Store network", tagline: "The store's wired and wireless network." })],
   [`${S}/article-master.md`, system({ kind: "Till software", lifecycle: "active", domain: "Retail", h1: "Article master", tagline: "Where an article is created and priced.", body: holds([["Article", "", "master"], ["Customer", "", "master"]]) })],
-  [`${S}/billing-service.md`, system({ kind: "Till software", lifecycle: "active", owner: "Store Manager", h1: "Billing service", tagline: "The service that prices every sale.", body: holds([["Customer", "", "reads"]]) })],
-  [`${S}/billing-service-production.md`, system({ kind: "Till software", instanceOf: "Billing service", environment: "Production", partOf: "Store server", operator: "IT Operations", h1: "Billing service (production)", tagline: "The copy that serves the stores.", body: connects([["Article master", "Article feed", "", "Article", "REST"]]) })],
-  [`${S}/billing-service-test.md`, system({ kind: "Till software", instanceOf: "Billing service", environment: "Test", partOf: "Store server", operator: "IT Operations", h1: "Billing service (test)", tagline: "The copy a release candidate runs as." })],
+  [`${S}/billing-service.md`, system({ kind: "Till software", lifecycle: "active", h1: "Billing service", tagline: "The service that prices every sale.", body: holds([["Customer", "", "reads"]]) })],
+  [`${S}/billing-service-production.md`, system({ kind: "Till software", instanceOf: "Billing service", environment: "Production", partOf: "Store server", h1: "Billing service (production)", tagline: "The copy that serves the stores.", body: connects([["Article master", "Article feed", "", "Article", "REST"]]) })],
+  [`${S}/billing-service-test.md`, system({ kind: "Till software", instanceOf: "Billing service", environment: "Test", partOf: "Store server", h1: "Billing service (test)", tagline: "The copy a release candidate runs as." })],
 ]));
 const failures = (files) => checkInstance(files, { core: "meta/core", model: "model", packs: PACKS }).failures;
 const edit = (path, from, to) => (m) => m.set(path, m.get(path).replace(from, to));
@@ -260,7 +271,7 @@ test("a copy of a copy is told so once, naming both pages, and a copy of itself 
   const f = failures(tree(edit(`${S}/billing-service-test.md`, "instance-of: Billing service", "instance-of: Billing service (production)")));
   assert.equal(f.length, 1, f.join("\n"));
   assert.match(f[0], /billing-service-test\.md names "Billing service \(production\)" in `instance-of`, which is itself `instance-of` "Billing service"; a copy is a copy of the software, never of another copy \(R16\)/);
-  const g = failures(tree(edit(`${S}/billing-service.md`, "owner: Store Manager", "owner: Store Manager\ninstance-of: Billing service")));
+  const g = failures(tree(edit(`${S}/billing-service.md`, "lifecycle: active", "lifecycle: active\ninstance-of: Billing service")));
   assert.equal(g.length, 1, g.join("\n"));
   assert.match(g[0], /`instance-of` runs in a circle.*"Billing service" → "Billing service"/);
   // A circle of two is the circle rule's alone too, once, naming both; the one-level rule stays silent.
@@ -286,4 +297,36 @@ test("a service in a domain resolves beside its features, and one naming no doma
   const f = failures(tree(edit("model/services/card-authorization.md", "domain: Retail", "domain: Payments")));
   assert.equal(f.length, 1, f.join("\n"));
   assert.match(f[0], /card-authorization\.md.*"Payments".*\(R4\)/);
+});
+
+test("a system names a held seat, an open one and one two people hold", () => {
+  assert.deepEqual(failures(seated(["Store Manager", "Ada Lind"], ["Store Manager", "Ben Osei"], ["IT Operations", ""])), []);
+});
+
+test("a holder whose profile does not list the seat fails the join", () => {
+  const f = failures(seated(["IT Operations", "Ben Osei"]));
+  assert.equal(f.length, 1, f.join("\n"));
+  assert.match(f[0], /payment-terminal\.md: a row of "## Seats" under "IT Operations" names `Held by` "Ben Osei", and .*ben-osei\.md does not list "IT Operations" in `seats`.*\(R16\)/);
+});
+
+test("a seat or a holder with no page is R4's", () => {
+  for (const [row, name] of [[["Data Steward", ""], "Data Steward"], [["Store Manager", "Nobody"], "Nobody"]]) {
+    const f = failures(seated(row));
+    assert.equal(f.length, 1, f.join("\n"));
+    assert.match(f[0], new RegExp(`payment-terminal\\.md.*"${name}".*\\(R4\\)`));
+  }
+});
+
+test("a row with a holder and no seat fails as required", () => {
+  const f = failures(seated(["", "Ada Lind"]));
+  assert.equal(f.length, 1, f.join("\n"));
+  assert.match(f[0], /payment-terminal\.md: a "## Seats" row has no Seat/);
+});
+
+test("a system still carrying `owner` or `operator` is refused by the field's name", () => {
+  for (const field of ["owner", "operator"]) {
+    const f = failures(tree(edit(`${S}/payment-terminal.md`, "lifecycle: active", `lifecycle: active\n${field}: Store Manager`)));
+    assert.equal(f.length, 1, f.join("\n"));
+    assert.match(f[0], new RegExp(`payment-terminal\\.md: frontmatter field \`${field}\` is not declared by the system schema`));
+  }
 });

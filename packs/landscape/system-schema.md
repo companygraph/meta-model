@@ -23,8 +23,6 @@ A system owns nothing and nothing owns it, so it is a file. What it runs on or i
 | `vendor` | No | string | Who makes it, where the model has no page for the party: a name, not a reference. Written only on a system naming no `processor`; where one is named, that page says which party the company's contract is with, and a maker who is another party is named in the tagline. |
 | `lifecycle` | No | enum | `planned`, `active`, `retiring` or `retired`. The stage the system is in, not a date: `planned` before it runs, `active` while it does, `retiring` while a successor takes over, `retired` once nothing runs on it. |
 | `criticality` | No | enum | `high`, `medium` or `low`. What stops when it stops. |
-| `owner` | No | ref → seat | The seat accountable for what the system does for the business, the H1 of a file in `seats/` |
-| `operator` | No | ref → seat | The seat that runs it, the H1 of a file in `seats/` |
 | `processor` | No | ref → data-processor | The party outside the company that runs it where it handles personal data, the H1 of a file in `data-processors/`; the contract sits on that page |
 | `part-of` | No | ref → system | The system this one runs on or in, the H1 of another file in `systems/`: the device a terminal is, the node an application runs on. Written on the part; the whole lists nothing. |
 | `instance-of` | No | ref → system | The system this one is a running copy of, the H1 of another file in `systems/`, written on the copy; the software page names nothing. One level deep: the page named leaves `instance-of` empty, so a copy is never a copy of a copy. |
@@ -41,6 +39,7 @@ A system owns nothing and nothing owns it, so it is a file. What it runs on or i
 | `> [What it does]` | Yes | One-paragraph statement of what the system does and for whom |
 | `## Connects to` | No | Table. One row per integration this system takes data over, written on the side that takes it; its columns are declared below. |
 | `## Holds` | No | Table. One row per concept this system keeps data of; its columns are declared below. |
+| `## Seats` | No | Table. One row per seat held for this system and who holds it; its columns are declared below. |
 | `## References` | No | Table. What a reader can open to learn more about the system; its columns are declared below. |
 
 `## Connects to` is a table with these columns:
@@ -61,6 +60,13 @@ A system owns nothing and nothing owns it, so it is a file. What it runs on or i
 | `Data object` | No | qualifier → data-object | `realizes` lists `Concept`. The representation this system keeps of the concept, by its canonical name |
 | `Access` | Yes | enum | `master`, `writes` or `reads`. The one system whose copy leads, a system that writes a copy, or one that only reads (ArchiMate 4, access relationship). |
 
+`## Seats` is a table with these columns:
+
+| Column | Required | Type | Description |
+| --- | --- | --- | --- |
+| `Seat` | Yes | ref → seat | The seat held for this system, by its canonical name |
+| `Held by` | No | qualifier → profile | `seats` lists `Seat`. Who holds the seat for this system, by the profile's canonical name. Blank while nobody does. |
+
 `## References` is a table with these columns:
 
 | Column | Required | Type | Description |
@@ -70,7 +76,7 @@ A system owns nothing and nothing owns it, so it is a file. What it runs on or i
 
 ## Purpose
 
-A system answers "what does this run on, what does it carry, who owns it and what breaks when it stops?" for whoever plans a replacement, answers for an outage or asks which system masters a customer record. It is the layer below the feature: what IT buys, builds, runs and retires, whatever it is made of. It is not a product, which is what somebody uses on its own, and not a feature, which is what they do with it; a system that gives people something to do realizes a feature, and the feature says what.
+A system answers "what does this run on, what does it carry, who owns it and what breaks when it stops?" for whoever plans a replacement, answers for an outage or asks which system masters a customer record. It is the layer below the feature: what IT buys, builds, runs and retires, whatever it is made of. It is not a product, which is what somebody uses on its own, and not a feature, which is what they do with it; a system that gives people something to do realizes a feature, and the feature says what. Which seats a company holds for a system is its own to say: each is a page in `seats/`, and `## Seats` names the ones held for this system, with who holds each or nobody yet.
 
 ## Writing rules
 
@@ -105,11 +111,20 @@ A system answers "what does this run on, what does it carry, who owns it and wha
   the cell blank where it keeps the concept in no form the model names yet.
 - `## Connects to` names the service the connection calls where one is modeled, in the same row as
   the interface it goes through.
+- `## Seats` has a row for each seat that answers for this system, whatever the company calls it.
+  Whether the seat is accountable for the system or runs it is said on the seat's page, and a
+  company that tells the two apart writes two seats.
+- `Held by` names one profile: a seat several hold for this system has a row for each, and a pair is
+  written once. It is blank only where nobody holds the seat for this system, whoever holds it
+  elsewhere; why it is open, who will name its holder and who stands in meanwhile is a question's
+  page, not a cell.
+- A copy writes a `## Seats` row only for a seat that differs there, as who runs it may; the rest is
+  the software page's.
 - `instance-of` makes a software that runs in several environments one page for the software and
-  one per running copy. The software page carries what is the same wherever it runs: its kind, its owner, what it
-  holds and the master's row among it, the services it provides and the features it realizes. A
-  copy carries what differs where it runs: its platform, its operator, its environment and the
-  connections it takes there, and repeats nothing the software page says.
+  one per running copy. The software page carries what is the same wherever it runs: its kind, its
+  seats, what it holds and the master's row among it, the services it provides and the features it
+  realizes. A copy carries what differs where it runs: its platform, its environment, the seats that
+  differ there and the connections it takes there, and repeats nothing the software page says.
 - A copy writes no `## Holds` row: the data it keeps is the software's, and a copy that claimed
   `master` beside the software's row is refused by the one-master rule.
 - `## Connects to` on a copy names what that copy takes data from there: in production the
