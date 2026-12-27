@@ -4,8 +4,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { typeOfAddress } from "../lib/instance.mjs";
-import { diagram as draw, processDiagram, label, plain, cannot, DIAGRAM_CAP, DiagramError } from "../lib/diagram.mjs";
-import { exampleSource, coreAlone, without, withEveryPack, withHub, withLoops, withPunctuation, withNothingToDraw, withBackFlows, withContexts, CONTEXT_ID, CONTEXT_IDS, ODD, COMMIT, OPTIONS, idAt } from "./diagram-fixture.mjs";
+import { diagram as draw, processDiagram, label, plain, cannot, diagramSourceOf, DIAGRAM_CAP, DiagramError } from "../lib/diagram.mjs";
+import { exampleFiles, exampleSource, coreAlone, without, withEveryPack, withHub, withLoops, withPunctuation, withNothingToDraw, withBackFlows, withContexts, CONTEXT_ID, CONTEXT_IDS, ODD, COMMIT, OPTIONS, idAt } from "./diagram-fixture.mjs";
 
 // Every picture is drawn with a schema's link, as the MCP server draws it.
 const diagram = (m, request) => draw(m, request, OPTIONS);
@@ -1353,5 +1353,17 @@ test("a system's seats are edges that keep their holder, and an open seat is dra
   const id = (name, type) => s.entities.find((e) => e.name === name && (!type || e.type === type)).id;
   const edges = s.edges.filter((e) => e.from === id("Billing service") && e.via === "Seats.Seat").map((e) => [e.to, e.attrs["Held by"]]);
   assert.deepEqual(new Map(edges), new Map([[id("Backend Engineer", "seat"), id("Mira Halvorsen")], [id("Reviewer", "seat"), ""]]));
-  assert.match(draw(s, { shape: "neighborhood", id: id("Billing service") }).mermaid, /"Seats\.Seat"\| n\d+/);
+  const d = draw(s, { shape: "neighborhood", id: id("Billing service") });
+  const drawn = d.links.filter((l) => l.label === "Seats.Seat").map((l) => d.nodes.find((n) => n.node === l.to).title);
+  assert.deepEqual(drawn.sort(), ["Backend Engineer", "Reviewer"]);
+});
+
+test("a seat two people hold for a system keeps an edge for each, with its holder", () => {
+  const { files, schemas } = exampleFiles();
+  const file = "systems/billing-service.md";
+  files.set(file, files.get(file).replace("| Reviewer | |", "| Backend Engineer | Build Agent |"));
+  const s = diagramSourceOf({ files, schemas, sub: "example/model/" });
+  const id = (name) => s.entities.find((e) => e.name === name).id;
+  const holders = s.edges.filter((e) => e.from === id("Billing service") && e.via === "Seats.Seat").map((e) => e.attrs["Held by"]);
+  assert.deepEqual(holders.sort(), [id("Mira Halvorsen"), id("Build Agent")].sort());
 });

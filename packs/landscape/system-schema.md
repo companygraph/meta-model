@@ -114,9 +114,10 @@ A system answers "what does this run on, what does it carry, who owns it and wha
 - `## Seats` has a row for each seat that answers for this system, whatever the company calls it.
   Whether the seat is accountable for the system or runs it is said on the seat's page, and a
   company that tells the two apart writes two seats.
-- `Held by` names one person: a seat several people hold has a row for each, and a pair is written
-  once. It is blank only where nobody holds the seat; why it is open, who will name its holder and
-  who stands in meanwhile is a question's page, not a cell.
+- `Held by` names one profile: a seat several hold for this system has a row for each, and a pair is
+  written once. It is blank only where nobody holds the seat for this system, whoever holds it
+  elsewhere; why it is open, who will name its holder and who stands in meanwhile is a question's
+  page, not a cell.
 - A copy writes a `## Seats` row only for a seat that differs there, as who runs it may; the rest is
   the software page's.
 - `instance-of` makes a software that runs in several environments one page for the software and
